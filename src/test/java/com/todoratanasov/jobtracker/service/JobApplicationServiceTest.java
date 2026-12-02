@@ -42,7 +42,7 @@ public class JobApplicationServiceTest {
   private final UUID jobApplicationId = UUID.randomUUID();
 
   @Test
-  void update_changesTheFields_withoutCallingSave() {
+  void replace_changesTheFields_withoutCallingSave() {
     var owner = new User("asd@qwe.com", "hash");
     var entity = new JobApplication(
         owner, "Acme", "Dev", JobApplicationStatus.APPLIED, 1000, Instant.parse("2026-11-01T09:00:00Z")
@@ -52,7 +52,7 @@ public class JobApplicationServiceTest {
     var request = new JobApplicationRequest(
         "Planet Fitness", "instructor", JobApplicationStatus.INTERVIEW, 2000, Instant.parse("2026-11-02T10:00:00Z")
     );
-    var response = service.update(ownerId, jobApplicationId, request);
+    var response = service.replace(ownerId, jobApplicationId, request);
 
     assertThat(response.company()).isEqualTo("Planet Fitness");
     assertThat(response.position()).isEqualTo("instructor");

@@ -114,12 +114,12 @@ public class JobApplicationController {
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
   @PutMapping("/{id}")
-  public JobApplicationResponse update(
+  public JobApplicationResponse replace(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
       @Parameter(description = "Job application id") @PathVariable UUID id,
       @Valid @RequestBody JobApplicationRequest request
   ) {
-    return service.update(AuthenticatedUser.id(jwt), id, request);
+    return service.replace(AuthenticatedUser.id(jwt), id, request);
   }
 
   @Operation(summary = "Delete one of your job applications", description = "Its notes are deleted too.")

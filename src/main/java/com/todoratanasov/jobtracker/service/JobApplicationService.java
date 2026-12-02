@@ -62,9 +62,9 @@ public class JobApplicationService {
   }
 
   @Transactional
-  public JobApplicationResponse update(UUID ownerId, UUID id, JobApplicationRequest request) {
+  public JobApplicationResponse replace(UUID ownerId, UUID id, JobApplicationRequest request) {
     var entity = getJobApplicationOrThrow(ownerId, id);
-    entity.update(
+    entity.replace(
         request.company(),
         request.position(),
         request.status(),

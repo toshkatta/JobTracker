@@ -59,7 +59,7 @@ public class JobApplication {
     assignFields(company, position, status, salary, appliedOn);
   }
 
-  public void update(String company, String position, JobApplicationStatus status, Integer salary, Instant appliedOn) {
+  public void replace(String company, String position, JobApplicationStatus status, Integer salary, Instant appliedOn) {
     assignFields(company, position, status, salary, appliedOn);
   }
 

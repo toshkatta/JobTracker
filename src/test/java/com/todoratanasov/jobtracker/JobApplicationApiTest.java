@@ -176,7 +176,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
 
   @ParameterizedTest
   @CsvSource({ "REJECTED, APPLIED", "OFFER, ACCEPTED", "OFFER, WITHDRAWN" })
-  void update_changesTheStatusToAnyOther(String from, String to) throws Exception {
+  void replace_changesTheStatusToAnyOther(String from, String to) throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody original = jobApplications.create(user, "Acme", from, "2026-11-02T09:30:00Z");
 
@@ -219,7 +219,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void update_changesTheAppliedOn() throws Exception {
+  void replace_changesTheAppliedOn() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody original = jobApplications.create(user, "Acme", "APPLIED", "2026-11-02T09:30:00Z");
 

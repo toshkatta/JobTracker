@@ -14,6 +14,7 @@ The rules a review checks a diff against. Formatting and import order (Spotless)
 - **Use the glossary's words.** Domain concepts in code use the terms in `GLOSSARY.md`, and never the words it lists under _Avoid_.
 - **Names say what the value holds.** A `String` holding login JSON is `credentials`, not `body`. When a name could mean an object, a string, or a JSON document, pick the one that rules out the others.
 - **Methods that change state are named as actions.** `revokeFamilyForReuse`, not `reuseDetected`, which reads like a check that returns a boolean.
+- **One operation keeps one name through every layer.** The controller, service and entity methods for an operation share a name that says what it does: `edit` for a **Note**, `replace` for the PUT that overwrites every field of a **Job Application**. A generic `update` says neither, and two names for one operation make readers wonder whether they differ.
 
 ## Spring layers
 
