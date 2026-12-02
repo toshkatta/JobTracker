@@ -44,6 +44,11 @@ public class Note {
     this.createdAt = Instant.now();
   }
 
+  public void edit(String content, boolean important) {
+    this.content = content;
+    this.important = important;
+  }
+
   public UUID getId() {
     return id;
   }

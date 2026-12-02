@@ -128,6 +128,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | DELETE | `/job-applications/{id}` | Delete one (and its notes) |
 | GET | `/job-applications/{id}/notes` | List notes, oldest first |
 | POST | `/job-applications/{id}/notes` | Add a note |
+| PUT | `/job-applications/{id}/notes/{noteId}` | Edit a note (replaces content and flag) |
 | DELETE | `/job-applications/{id}/notes/{noteId}` | Delete a note |
 
 Sortable fields: `id`, `company`, `position`, `status`, `salary`. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`.

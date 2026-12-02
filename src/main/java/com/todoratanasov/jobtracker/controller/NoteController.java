@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -62,6 +63,20 @@ public class NoteController {
       @Valid @RequestBody NoteRequest request
   ) {
     return service.create(AuthenticatedUser.id(jwt), jobApplicationId, request);
+  }
+
+  @Operation(summary = "Edit a note", description = "Replaces content and the important flag")
+  @ApiResponse(responseCode = "200", description = "Note edited")
+  @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @PutMapping("/{noteId}")
+  public NoteResponse edit(
+      @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
+      @Parameter(description = "Job application id") @PathVariable UUID jobApplicationId,
+      @Parameter(description = "Note id") @PathVariable UUID noteId,
+      @Valid @RequestBody NoteRequest request
+  ) {
+    return service.edit(AuthenticatedUser.id(jwt), jobApplicationId, noteId, request);
   }
 
   @Operation(summary = "Delete a note")

@@ -4,18 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 public class NotesApiTest extends AbstractIntegrationTest {
 
   record NoteBody(UUID id, UUID jobApplicationId, String content, boolean important) {
+  }
+
+  // Kept out of NoteBody: the create response's createdAt is finer-grained than the stored one, so they never match.
+  record NoteCreatedAtBody(UUID id, Instant createdAt) {
   }
 
   private static final String NOTES_URL = ApiPaths.API_PREFIX + ApiPaths.JOB_APPLICATION_NOTES;
@@ -44,13 +51,30 @@ public class NotesApiTest extends AbstractIntegrationTest {
   }
 
   private NoteBody[] listNotes(TestUser user, UUID jobApplicationId) throws Exception {
+    return listNotesAs(user, jobApplicationId, NoteBody[].class);
+  }
+
+  private NoteCreatedAtBody[] listNoteCreatedAts(TestUser user, UUID jobApplicationId) throws Exception {
+    return listNotesAs(user, jobApplicationId, NoteCreatedAtBody[].class);
+  }
+
+  private <T> T listNotesAs(TestUser user, UUID jobApplicationId, Class<T> type) throws Exception {
     return readBody(
         mockMvc.perform(
             get(NOTES_URL, jobApplicationId)
                 .header(HttpHeaders.AUTHORIZATION, user.authorization())
         )
             .andExpect(status().isOk()),
-        NoteBody[].class
+        type
+    );
+  }
+
+  private ResultActions editNote(TestUser user, UUID jobApplicationId, UUID noteId, String noteJson) throws Exception {
+    return mockMvc.perform(
+        put(NOTE_URL, jobApplicationId, noteId)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(noteJson)
     );
   }
 
@@ -297,5 +321,119 @@ public class NotesApiTest extends AbstractIntegrationTest {
 
     assertThat(listNotes(owner, suzuki.id())).containsExactly(suzukiNote);
     assertThat(listNotes(owner, yamaha.id())).containsExactly(yamahaNote);
+  }
+
+  @Test
+  void edit_returnsTheEditedNote_andKeepsItsIdCreationTimeAndPosition() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody lidl = jobApplications.create(user, "Lidl");
+    NoteBody firstNote = createNote(user, lidl.id(), "Test first note", false);
+    NoteBody secondNote = createNote(user, lidl.id(), "Tset second note", false);
+    NoteBody thirdNote = createNote(user, lidl.id(), "Test third note", false);
+    var createdAtsBeforeEdit = listNoteCreatedAts(user, lidl.id());
+
+    NoteBody edited = readBody(
+        editNote(user, lidl.id(), secondNote.id(), """
+            {"content": "Test second note", "important": true}""")
+            .andExpect(status().isOk()),
+        NoteBody.class
+    );
+
+    assertThat(edited).isEqualTo(new NoteBody(secondNote.id(), lidl.id(), "Test second note", true));
+    assertThat(listNotes(user, lidl.id())).containsExactly(firstNote, edited, thirdNote);
+    assertThat(listNoteCreatedAts(user, lidl.id())).containsExactly(createdAtsBeforeEdit);
+  }
+
+  @Test
+  void edit_withoutImportant_clearsTheFlag() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody kaufland = jobApplications.create(user, "Kaufland");
+    NoteBody note = createNote(user, kaufland.id(), "Test important note", true);
+
+    NoteBody edited = readBody(
+        editNote(user, kaufland.id(), note.id(), """
+            {"content": "Test no longer important note"}""")
+            .andExpect(status().isOk()),
+        NoteBody.class
+    );
+
+    assertThat(edited.important()).isFalse();
+  }
+
+  @Test
+  void edit_withBlankContent_returns400_andLeavesTheNoteUnchanged() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody fantastico = jobApplications.create(user, "Fantastico");
+    NoteBody note = createNote(user, fantastico.id(), "Test note", true);
+
+    ErrorBody error = readBody(
+        editNote(user, fantastico.id(), note.id(), """
+            {"content": "", "important": false}""")
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error.errors())
+        .extracting(FieldErrorBody::field)
+        .containsExactly("content");
+    assertThat(listNotes(user, fantastico.id())).containsExactly(note);
+  }
+
+  @Test
+  void edit_withContentOverMaxLength_returns400_andLeavesTheNoteUnchanged() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody tMarket = jobApplications.create(user, "T Market");
+    NoteBody note = createNote(user, tMarket.id(), "Test note", true);
+    String tooLongContent = "a".repeat(2001);
+
+    ErrorBody error = readBody(
+        editNote(user, tMarket.id(), note.id(), """
+            {"content": "%s", "important": false}""".formatted(tooLongContent))
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error.errors())
+        .extracting(FieldErrorBody::field)
+        .containsExactly("content");
+    assertThat(listNotes(user, tMarket.id())).containsExactly(note);
+  }
+
+  @Test
+  void edit_fromAnotherUser_returns404_andLeavesTheNoteUnchanged() throws Exception {
+    TestUser owner = registerAndLogin();
+    TestUser intruder = registerAndLogin();
+    JobApplicationBody nissan = jobApplications.create(owner, "Nissan");
+    NoteBody note = createNote(owner, nissan.id(), "Test note", true);
+
+    editNote(intruder, nissan.id(), note.id(), """
+        {"content": "Test intruder note", "important": false}""")
+        .andExpect(status().isNotFound());
+
+    assertThat(listNotes(owner, nissan.id())).containsExactly(note);
+  }
+
+  @Test
+  void edit_fromAnotherJobApplication_returns404() throws Exception {
+    TestUser owner = registerAndLogin();
+    JobApplicationBody ducati = jobApplications.create(owner, "Ducati");
+    JobApplicationBody aprilia = jobApplications.create(owner, "Aprilia");
+    NoteBody apriliaNote = createNote(owner, aprilia.id(), "rsv4 sounds great", false);
+
+    editNote(owner, ducati.id(), apriliaNote.id(), """
+        {"content": "panigale sounds great", "important": false}""")
+        .andExpect(status().isNotFound());
+
+    assertThat(listNotes(owner, aprilia.id())).containsExactly(apriliaNote);
+  }
+
+  @Test
+  void edit_withUnknownNoteId_returns404() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody ktm = jobApplications.create(user, "KTM");
+
+    editNote(user, ktm.id(), UUID.randomUUID(), """
+        {"content": "Test note", "important": false}""")
+        .andExpect(status().isNotFound());
   }
 }

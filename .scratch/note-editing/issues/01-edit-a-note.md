@@ -10,15 +10,15 @@ If the status-and-dates work has already given **Notes** an `updatedAt`, a succe
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Editing a **Note** returns 200 with the new content and flag.
-- [ ] A follow-up list shows the edited **Note** with the same id and `createdAt`, in its original position.
-- [ ] Editing a **Note** that was important without sending `important` returns `important: false`.
-- [ ] Blank content returns 400 with a `content` field error, and the **Note** is unchanged.
-- [ ] Content over 2000 characters returns 400 with a `content` field error, and the **Note** is unchanged.
-- [ ] Another **User** editing my **Note** gets 404, and the **Note** is unchanged.
-- [ ] My **Note**'s id under my other **Job Application** gets 404.
-- [ ] An unknown **Note** id gets 404.
-- [ ] The endpoint appears in Swagger UI under the notes tag ("Edit a note"), with its 200, 400 and 404 responses.
-- [ ] The README API overview lists the endpoint.
+- [x] Editing a **Note** returns 200 with the new content and flag.
+- [x] A follow-up list shows the edited **Note** with the same id and `createdAt`, in its original position.
+- [x] Editing a **Note** that was important without sending `important` returns `important: false`.
+- [x] Blank content returns 400 with a `content` field error, and the **Note** is unchanged.
+- [x] Content over 2000 characters returns 400 with a `content` field error, and the **Note** is unchanged.
+- [x] Another **User** editing my **Note** gets 404, and the **Note** is unchanged.
+- [x] My **Note**'s id under my other **Job Application** gets 404.
+- [x] An unknown **Note** id gets 404.
+- [x] The endpoint appears in Swagger UI under the notes tag ("Edit a note"), with its 200, 400 and 404 responses.
+- [x] The README API overview lists the endpoint.

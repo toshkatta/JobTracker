@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 public class OpenApiDocsTest extends AbstractIntegrationTest {
 
+  private static final String NOTE_PUT = "$.paths['/api/job-applications/{jobApplicationId}/notes/{noteId}'].put";
+
   @Test
   void openApiDocs_arePublic_andDescribeTheRealRoutes() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
@@ -44,6 +46,11 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['200']").exists())
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['404']").exists())
         .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401']").exists())
+        .andExpect(jsonPath(NOTE_PUT + ".tags[0]").value("Notes"))
+        .andExpect(jsonPath(NOTE_PUT + ".summary").value("Edit a note"))
+        .andExpect(jsonPath(NOTE_PUT + ".responses['200']").exists())
+        .andExpect(jsonPath(NOTE_PUT + ".responses['400']").exists())
+        .andExpect(jsonPath(NOTE_PUT + ".responses['404']").exists())
         .andExpect(jsonPath("$.components.schemas.Problem").exists());
   }
 

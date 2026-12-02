@@ -40,11 +40,21 @@ public class NoteService {
   }
 
   @Transactional
+  public NoteResponse edit(UUID ownerId, UUID jobApplicationId, UUID noteId, NoteRequest request) {
+    var note = getNoteOrThrow(ownerId, jobApplicationId, noteId);
+    note.edit(request.content(), Boolean.TRUE.equals(request.important()));
+    return NoteResponse.from(note);
+  }
+
+  @Transactional
   public void delete(UUID ownerId, UUID jobApplicationId, UUID noteId) {
+    noteRepository.delete(getNoteOrThrow(ownerId, jobApplicationId, noteId));
+  }
+
+  private Note getNoteOrThrow(UUID ownerId, UUID jobApplicationId, UUID noteId) {
     getJobApplicationOrThrow(ownerId, jobApplicationId);
-    var note = noteRepository.findByIdAndJobApplicationId(noteId, jobApplicationId)
+    return noteRepository.findByIdAndJobApplicationId(noteId, jobApplicationId)
         .orElseThrow(() -> new NoteNotFoundException(noteId));
-    noteRepository.delete(note);
   }
 
   private JobApplication getJobApplicationOrThrow(UUID ownerId, UUID jobApplicationId) {
