@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -55,7 +56,20 @@ abstract class AbstractIntegrationTest {
   protected JsonMapper jsonMapper;
 
   protected <T> T readBody(ResultActions result, Class<T> type) throws Exception {
-    return jsonMapper.readValue(result.andReturn().getResponse().getContentAsString(), type);
+    return readBody(result.andReturn(), type);
+  }
+
+  protected <T> T readBody(MvcResult result, Class<T> type) throws Exception {
+    return jsonMapper.readValue(result.getResponse().getContentAsString(), type);
+  }
+
+  protected ResultActions postRefresh(String refreshToken) throws Exception {
+    return mockMvc.perform(
+        post(REFRESH_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"refreshToken": "%s"}""".formatted(refreshToken))
+    );
   }
 
   protected TestUser registerAndLogin() throws Exception {

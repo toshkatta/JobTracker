@@ -6,7 +6,7 @@ Issues are tracked as local markdown files under `.scratch/<feature>/`. See `doc
 
 ### Triage labels
 
-Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix (as `Status:` lines). See `docs/agents/triage-labels.md`.
+Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix, done (as `Status:` lines). See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

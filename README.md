@@ -177,7 +177,6 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 ## Known limitations
 
 - No rate limiting. Combined with the `409` on registration, email enumeration is possible. A production system would add rate limiting or an email-verification flow.
-- A refresh token used twice at exactly the same moment could succeed twice. Fixing it needs an atomic "revoke if not revoked" update.
 - Expired refresh tokens are not cleaned up yet.
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
 - Security-filter errors (missing or invalid token) return an empty `401` body, not `problem+json`.

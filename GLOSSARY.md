@@ -43,3 +43,21 @@ _Avoid_: Comment, memo
 **User**:
 A person with an account who owns their **Job Applications** and can see no one else's.
 _Avoid_: Account, member, customer
+
+### Authentication
+
+**Refresh Token**:
+A single-use, time-limited credential a **User**'s client keeps so it can get a new access token without logging in again.
+_Avoid_: Session token, renewal token
+
+**Token Family**:
+All the **Refresh Tokens** that descend from one login, each replacing the one before it; only the newest can still be used.
+_Avoid_: Session, login session, chain
+
+**Rotation**:
+Exchanging a **Refresh Token** for the next one in its **Token Family**, which uses up the old one.
+_Avoid_: Renewal
+
+**Token Reuse**:
+Presenting a **Refresh Token** that has already been used, including losing a race to use it; it is treated as theft and revokes the whole **Token Family**. Presenting an expired one is not **Token Reuse**.
+_Avoid_: Replay, double use

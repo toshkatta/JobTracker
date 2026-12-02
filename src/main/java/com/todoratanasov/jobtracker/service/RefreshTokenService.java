@@ -42,26 +42,35 @@ public class RefreshTokenService {
 
   public Rotation rotateToken(String rawToken) {
     Instant now = Instant.now();
-    RefreshToken current = repository.findByTokenHash(hashToken(rawToken))
+    String tokenHash = hashToken(rawToken);
+    RefreshToken current = repository.findByTokenHash(tokenHash)
         .orElseThrow(InvalidRefreshTokenException::new);
 
     if (current.isRevoked()) {
-      // A used token came back: assume it was stolen and revoke the whole family.
-      repository.revokeFamily(current.getFamilyId(), now);
-      throw new InvalidRefreshTokenException();
+      throw revokeFamilyForReuse(current, now);
     }
 
     if (current.isExpired(now)) {
       throw new InvalidRefreshTokenException();
     }
 
-    current.revoke(now);
+    // Revoke atomically: if no row changed, a concurrent request rotated this token first.
+    if (repository.revokeIfNotRevoked(tokenHash, now) == 0) {
+      throw revokeFamilyForReuse(current, now);
+    }
+
     return new Rotation(current.getUser(), createAndStoreToken(current.getUser(), current.getFamilyId()));
   }
 
   public void revokeTokenFamily(String rawToken) {
     repository.findByTokenHash(hashToken(rawToken))
         .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), Instant.now()));
+  }
+
+  /** A used token came back: assume it was stolen and revoke the whole family. */
+  private InvalidRefreshTokenException revokeFamilyForReuse(RefreshToken token, Instant now) {
+    repository.revokeFamily(token.getFamilyId(), now);
+    return new InvalidRefreshTokenException();
   }
 
   private static String hashToken(String rawToken) {

@@ -5,12 +5,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 public class AuthApiTest extends AbstractIntegrationTest {
@@ -22,13 +28,9 @@ public class AuthApiTest extends AbstractIntegrationTest {
         {"email": "%s", "password": "%s"}""".formatted(email, password);
   }
 
-  private ResultActions postRefresh(String refreshToken) throws Exception {
-    return mockMvc.perform(
-        post(REFRESH_URL)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {"refreshToken": "%s"}""".formatted(refreshToken))
-    );
+  private MvcResult refreshAfter(CountDownLatch start, String refreshToken) throws Exception {
+    start.await();
+    return postRefresh(refreshToken).andReturn();
   }
 
   private ResultActions postLogout(String refreshToken) throws Exception {
@@ -131,6 +133,31 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
     postRefresh(user.refreshToken()).andExpect(status().isUnauthorized());
     postRefresh(second.refreshToken()).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void refresh_sameTokenTwiceConcurrently_onlyOneSucceeds_andTheFamilyIsRevoked() throws Exception {
+    TestUser user = registerAndLogin();
+    CountDownLatch start = new CountDownLatch(1);
+
+    List<MvcResult> results;
+    try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+      List<Future<MvcResult>> futures = List.of(
+          executor.submit(() -> refreshAfter(start, user.refreshToken())),
+          executor.submit(() -> refreshAfter(start, user.refreshToken()))
+      );
+      start.countDown();
+      results = List.of(futures.get(0).get(), futures.get(1).get());
+    }
+
+    assertThat(results)
+        .extracting(result -> result.getResponse().getStatus())
+        .containsExactlyInAnyOrder(200, 401);
+
+    MvcResult winner = results.stream().filter(result -> result.getResponse().getStatus() == 200).findFirst()
+        .orElseThrow();
+    TokenBody winnerTokens = readBody(winner, TokenBody.class);
+    postRefresh(winnerTokens.refreshToken()).andExpect(status().isUnauthorized());
   }
 
   @Test

@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An integration test fires two refreshes with the same token concurrently, released together. Exactly one gets 200 and the other gets 401.
-- [ ] After that race, the winner's new refresh token is also rejected with 401, which proves the family was revoked.
-- [ ] Expired tokens are still rejected with 401 without revoking the family.
-- [ ] All existing auth integration tests pass unchanged.
-- [ ] The README's Known limitations no longer lists the concurrent-refresh race.
+- [x] An integration test fires two refreshes with the same token concurrently, released together. Exactly one gets 200 and the other gets 401.
+- [x] After that race, the winner's new refresh token is also rejected with 401, which proves the family was revoked.
+- [x] Expired tokens are still rejected with 401 without revoking the family.
+- [x] All existing auth integration tests pass unchanged.
+- [x] The README's Known limitations no longer lists the concurrent-refresh race.
+
+## Comments
+
+- Implemented: `RefreshTokenRepository.revokeIfNotRevoked` is the conditional update; 0 rows changed is treated as reuse. Tests: `AuthApiTest#refresh_sameTokenTwiceConcurrently_onlyOneSucceeds_andTheFamilyIsRevoked`, `RefreshTokenExpiryApiTest` (refresh TTL `PT0S`). "Without revoking the family" is not observable over HTTP (the expired token is the family's only live one), so the expiry test asserts the 401 and the code keeps the expiry check ahead of any revocation.

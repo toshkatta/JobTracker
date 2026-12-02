@@ -60,10 +60,6 @@ public class RefreshToken {
     return !expiresAt.isAfter(now);
   }
 
-  public void revoke(Instant now) {
-    this.revokedAt = now;
-  }
-
   public User getUser() {
     return user;
   }
