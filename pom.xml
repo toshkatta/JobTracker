@@ -117,7 +117,8 @@
                 <executions>
                     <execution>
                         <id>spotless</id>
-                        <phase>verify</phase>
+                        <!-- validate, not verify: style errors fail in seconds, before the test suite runs. -->
+                        <phase>validate</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>
@@ -146,7 +147,8 @@
                 <executions>
                     <execution>
                         <id>checkstyle</id>
-                        <phase>verify</phase>
+                        <!-- validate, not verify: style errors fail in seconds, before the test suite runs. -->
+                        <phase>validate</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>

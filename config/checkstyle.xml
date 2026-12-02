@@ -15,6 +15,12 @@
     <property name="files" value="JobtrackerApplication\.java"/>
   </module>
 
+  <!-- The entity timestamp rule below applies to entity classes only. -->
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="entityInstantPrecision"/>
+    <property name="files" value="^(?!.*[\\/]entity[\\/]).*$"/>
+  </module>
+
   <module name="NewlineAtEndOfFile"/>
   <module name="FileTabCharacter"/>
 
@@ -41,5 +47,13 @@
     <module name="HideUtilityClassConstructor"/>
     <module name="UpperEll"/>
     <module name="ArrayTypeStyle"/>
+
+    <!-- Postgres stores timestamps in microseconds: an untruncated Instant in a response won't match what is read back. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="entityInstantPrecision"/>
+      <property name="format" value="Instant\.now\(\)(?!\.truncatedTo\(ChronoUnit\.MICROS\))"/>
+      <property name="message" value="Entity timestamps: use Instant.now().truncatedTo(ChronoUnit.MICROS), the precision Postgres stores."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
   </module>
 </module>

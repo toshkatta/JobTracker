@@ -42,7 +42,6 @@ public class Note {
     this.jobApplication = jobApplication;
     this.content = content;
     this.important = important;
-    // Postgres keeps microseconds, so the response to create matches what is read back later.
     this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
   }
 

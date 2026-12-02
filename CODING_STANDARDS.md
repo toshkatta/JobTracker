@@ -43,6 +43,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Integration tests use the HTTP API as a black box.** They go through MockMvc and the real security chain to a real database, and check what a client sees: status, headers, body. They never call services or repositories to set up or check state when an endpoint can do it.
 - **Test DTOs are separate from production DTOs**, so renaming a JSON field breaks a test.
+- **Test DTOs carry every field of the response they read**, so whole-record equality checks all of them. A field left out says why in a comment: a missing field never shows up in a diff, and that is how a `createdAt` precision bug went unnoticed.
 - **Expected values are literals that come from the spec**, never production constants imported into the test: a wrong constant would then pass its own test. Values that depend on configuration (token lifetimes) are pinned in `src/test/resources/application-test.properties`, so a production config change can't break unrelated tests.
 - **Every assertion traces to a requirement**, from the ticket, the spec, or a pattern the sibling tests already follow. An assertion no other test makes, with no requirement behind it, is noise that breaks on harmless changes.
 - **Compare with an existing behaviour when the requirement is "the same as".** If the ticket says "the same 401 as refresh", assert that the two responses are equal, rather than spelling out the title.
