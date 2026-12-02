@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -41,7 +42,8 @@ public class Note {
     this.jobApplication = jobApplication;
     this.content = content;
     this.important = important;
-    this.createdAt = Instant.now();
+    // Postgres keeps microseconds, so the response to create matches what is read back later.
+    this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
   }
 
   public void edit(String content, boolean important) {

@@ -18,11 +18,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 public class NotesApiTest extends AbstractIntegrationTest {
 
-  record NoteBody(UUID id, UUID jobApplicationId, String content, boolean important) {
-  }
-
-  // Kept out of NoteBody: the create response's createdAt is finer-grained than the stored one, so they never match.
-  record NoteCreatedAtBody(UUID id, Instant createdAt) {
+  record NoteBody(UUID id, UUID jobApplicationId, String content, boolean important, Instant createdAt) {
   }
 
   private static final String NOTES_URL = ApiPaths.API_PREFIX + ApiPaths.JOB_APPLICATION_NOTES;
@@ -51,21 +47,13 @@ public class NotesApiTest extends AbstractIntegrationTest {
   }
 
   private NoteBody[] listNotes(TestUser user, UUID jobApplicationId) throws Exception {
-    return listNotesAs(user, jobApplicationId, NoteBody[].class);
-  }
-
-  private NoteCreatedAtBody[] listNoteCreatedAts(TestUser user, UUID jobApplicationId) throws Exception {
-    return listNotesAs(user, jobApplicationId, NoteCreatedAtBody[].class);
-  }
-
-  private <T> T listNotesAs(TestUser user, UUID jobApplicationId, Class<T> type) throws Exception {
     return readBody(
         mockMvc.perform(
             get(NOTES_URL, jobApplicationId)
                 .header(HttpHeaders.AUTHORIZATION, user.authorization())
         )
             .andExpect(status().isOk()),
-        type
+        NoteBody[].class
     );
   }
 
@@ -88,7 +76,8 @@ public class NotesApiTest extends AbstractIntegrationTest {
     var created = createNote(user, billa.id(), noteBody, isNoteImportant);
 
     assertThat(created.id()).isNotNull();
-    assertThat(created).isEqualTo(new NoteBody(created.id(), billa.id(), noteBody, isNoteImportant));
+    assertThat(created)
+        .isEqualTo(new NoteBody(created.id(), billa.id(), noteBody, isNoteImportant, created.createdAt()));
 
     assertThat(listNotes(user, billa.id())).containsExactly(created);
   }
@@ -330,7 +319,6 @@ public class NotesApiTest extends AbstractIntegrationTest {
     NoteBody firstNote = createNote(user, lidl.id(), "Test first note", false);
     NoteBody secondNote = createNote(user, lidl.id(), "Tset second note", false);
     NoteBody thirdNote = createNote(user, lidl.id(), "Test third note", false);
-    var createdAtsBeforeEdit = listNoteCreatedAts(user, lidl.id());
 
     NoteBody edited = readBody(
         editNote(user, lidl.id(), secondNote.id(), """
@@ -339,9 +327,9 @@ public class NotesApiTest extends AbstractIntegrationTest {
         NoteBody.class
     );
 
-    assertThat(edited).isEqualTo(new NoteBody(secondNote.id(), lidl.id(), "Test second note", true));
+    assertThat(edited)
+        .isEqualTo(new NoteBody(secondNote.id(), lidl.id(), "Test second note", true, secondNote.createdAt()));
     assertThat(listNotes(user, lidl.id())).containsExactly(firstNote, edited, thirdNote);
-    assertThat(listNoteCreatedAts(user, lidl.id())).containsExactly(createdAtsBeforeEdit);
   }
 
   @Test
