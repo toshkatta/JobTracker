@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 (Atomic refresh token rotation), 02 (Web login sets the refresh cookie)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Refreshing with the cookie from web login returns 200 and the web token body without a refresh token. It sets a new `refresh_token` cookie whose value differs from the old one, with the same attributes as on login.
-- [ ] The new access token works on a protected endpoint.
-- [ ] Replaying the old cookie value returns 401, and afterwards the newest cookie is rejected too (family revoked).
-- [ ] A refresh with no cookie returns 401 `problem+json` and a cookie-clearing header (same name and path, `Max-Age=0`).
-- [ ] An unknown cookie value returns 401 and clears the cookie.
-- [ ] The endpoint appears in the OpenAPI document under the auth tag, with its `Set-Cookie` header and 401 response. The OpenAPI docs test checks that the path is present.
-- [ ] The README API overview lists the endpoint.
+- [x] Refreshing with the cookie from web login returns 200 and the web token body without a refresh token. It sets a new `refresh_token` cookie whose value differs from the old one, with the same attributes as on login.
+- [x] The new access token works on a protected endpoint.
+- [x] Replaying the old cookie value returns 401, and afterwards the newest cookie is rejected too (family revoked).
+- [x] A refresh with no cookie returns 401 `problem+json` and a cookie-clearing header (same name and path, `Max-Age=0`).
+- [x] An unknown cookie value returns 401 and clears the cookie.
+- [x] The endpoint appears in the OpenAPI document under the auth tag, with its `Set-Cookie` header and 401 response. The OpenAPI docs test checks that the path is present.
+- [x] The README API overview lists the endpoint.

@@ -9,6 +9,9 @@ import java.util.stream.Stream;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+
+import com.todoratanasov.jobtracker.controller.ApiPaths;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -17,6 +20,7 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.Paths;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
@@ -65,6 +69,7 @@ public class OpenApiConfig {
   public static final String EMAIL_CONFLICT = "#/components/responses/EmailConflict";
   public static final String INVALID_CREDENTIALS = "#/components/responses/InvalidCredentials";
   public static final String INVALID_REFRESH_TOKEN = "#/components/responses/InvalidRefreshToken";
+  public static final String INVALID_REFRESH_COOKIE = "#/components/responses/InvalidRefreshCookie";
 
   private static final String PROBLEM_SCHEMA_REF = "#/components/schemas/Problem";
   private static final String FIELD_ERROR_SCHEMA_REF = "#/components/schemas/ProblemFieldError";
@@ -115,9 +120,23 @@ public class OpenApiConfig {
       components.addResponses(
           "InvalidRefreshToken", problem(
               "The refresh token is unknown, expired, or was already used. Reusing a used token "
-                  + "revokes the whole login session."
+                  + "revokes its whole token family."
           )
       );
+
+      ApiResponse invalidRefreshCookie = problem(
+          "The refresh_token cookie is missing, unknown, expired, or was already used. Reusing a used token "
+              + "revokes its whole token family. The cookie is cleared, so send the user to the login screen."
+      );
+      invalidRefreshCookie.addHeaderObject(
+          HttpHeaders.SET_COOKIE, new Header()
+              .description(
+                  "`refresh_token=; Path=" + ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB
+                      + "; Max-Age=0; ...`, which tells the browser to delete the cookie"
+              )
+              .schema(new StringSchema())
+      );
+      components.addResponses("InvalidRefreshCookie", invalidRefreshCookie);
 
       // Produced by Spring Security's filter before our code runs, so it has no JSON body
       components.addResponses(

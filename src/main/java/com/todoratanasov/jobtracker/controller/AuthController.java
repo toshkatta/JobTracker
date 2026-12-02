@@ -62,12 +62,12 @@ public class AuthController {
   @ApiResponse(responseCode = "401", ref = OpenApiConfig.INVALID_REFRESH_TOKEN)
   @PostMapping(ApiPaths.REFRESH)
   public TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
-    return service.refresh(request);
+    return service.refresh(request.refreshToken());
   }
 
   @Operation(
       summary = "Log out",
-      description = "Revokes the whole login session that the refresh token belongs to. "
+      description = "Revokes the whole token family that the refresh token belongs to. "
           + "Always returns 204, even for an unknown token. Already-issued access tokens stay valid "
           + "until they expire."
   )

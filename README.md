@@ -116,6 +116,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/refresh` | Exchanges a refresh token for a new pair |
 | POST | `/auth/logout` | Revokes the refresh token's whole family |
 | POST | `/auth/web/login` | Browser login: returns the access token, and sets the refresh token in an `HttpOnly` cookie |
+| POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | GET | `/job-applications` | List your job applications. Query: `status`, `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create an application |
 | GET | `/job-applications/{id}` | Get one |

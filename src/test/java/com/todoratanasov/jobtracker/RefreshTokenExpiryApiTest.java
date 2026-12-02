@@ -15,4 +15,9 @@ class RefreshTokenExpiryApiTest extends AbstractIntegrationTest {
 
     postRefresh(user.refreshToken()).andExpect(status().isUnauthorized());
   }
+
+  @Test
+  void webRefresh_withExpiredCookie_returns401_andClearsTheCookie() throws Exception {
+    assertClearsTheRefreshCookie(postWebRefresh(webLoginCookie()).andExpect(status().isUnauthorized()));
+  }
 }

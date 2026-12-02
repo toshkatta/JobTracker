@@ -66,8 +66,8 @@ public class AuthService {
   }
 
   @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
-  public TokenResponse refresh(RefreshRequest request) {
-    var rotation = refreshTokenService.rotateToken(request.refreshToken());
+  public TokenResponse refresh(String refreshToken) {
+    var rotation = refreshTokenService.rotateToken(refreshToken);
     return buildTokenResponse(rotation.user(), rotation.refreshToken());
   }
 

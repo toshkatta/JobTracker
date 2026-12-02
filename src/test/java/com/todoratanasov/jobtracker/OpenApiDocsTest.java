@@ -24,6 +24,17 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
                 .value(hasItem("#/components/schemas/WebTokenResponse"))
         )
         .andExpect(jsonPath("$.components.schemas.WebTokenResponse.properties.refreshToken").doesNotExist())
+        .andExpect(jsonPath("$.paths['/api/auth/web/refresh'].post.tags[0]").value("Authentication"))
+        .andExpect(jsonPath("$.paths['/api/auth/web/refresh'].post.responses['200'].headers['Set-Cookie']").exists())
+        .andExpect(
+            jsonPath("$.paths['/api/auth/web/refresh'].post.responses['401'].$ref")
+                .value("#/components/responses/InvalidRefreshCookie")
+        )
+        .andExpect(jsonPath("$.components.responses.InvalidRefreshCookie.headers['Set-Cookie']").exists())
+        .andExpect(
+            jsonPath("$.components.responses.InvalidRefreshCookie.content.*.schema.$ref")
+                .value(hasItem("#/components/schemas/Problem"))
+        )
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['200']").exists())
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['404']").exists())

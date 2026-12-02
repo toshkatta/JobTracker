@@ -83,8 +83,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(InvalidRefreshTokenException.class)
   public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
-    problem.setTitle("Authentication failed");
-    return problem;
+    return ex.toProblem();
   }
 }

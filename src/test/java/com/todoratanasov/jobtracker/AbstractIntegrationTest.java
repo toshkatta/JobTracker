@@ -3,13 +3,16 @@ package com.todoratanasov.jobtracker;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +34,8 @@ abstract class AbstractIntegrationTest {
   protected static final String REFRESH_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REFRESH;
   protected static final String LOGOUT_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.LOGOUT;
   protected static final String WEB_LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN;
+  protected static final String WEB_REFRESH_URL =
+      ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.REFRESH;
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.
@@ -47,6 +52,7 @@ abstract class AbstractIntegrationTest {
   }
 
   protected static final String PASSWORD = "Asd-qwe-123";
+  protected static final String REFRESH_COOKIE = "refresh_token";
 
   @ServiceConnection
   static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
@@ -76,6 +82,35 @@ abstract class AbstractIntegrationTest {
             .content("""
                 {"refreshToken": "%s"}""".formatted(refreshToken))
     );
+  }
+
+  protected ResultActions postWebLogin(String email, String password) throws Exception {
+    return mockMvc.perform(
+        post(WEB_LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, password))
+    );
+  }
+
+  protected ResultActions postWebRefresh(String cookieValue) throws Exception {
+    return mockMvc.perform(post(WEB_REFRESH_URL).cookie(new Cookie(REFRESH_COOKIE, cookieValue)));
+  }
+
+  /** Logs a new user in through web login and returns the refresh cookie value it set. */
+  protected String webLoginCookie() throws Exception {
+    MvcResult result = postWebLogin(registerUser(), PASSWORD).andExpect(status().isOk()).andReturn();
+    return refreshCookieValue(result);
+  }
+
+  protected static String refreshCookieValue(MvcResult result) {
+    String setCookie = result.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+    assertThat(setCookie).startsWith(REFRESH_COOKIE + "=");
+    return setCookie.substring(REFRESH_COOKIE.length() + 1, setCookie.indexOf(';'));
+  }
+
+  protected static void assertClearsTheRefreshCookie(ResultActions result) {
+    assertThat(result.andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE))
+        .startsWith(REFRESH_COOKIE + "=;")
+        .contains("Path=/api/auth/web;")
+        .contains("Max-Age=0;");
   }
 
   protected static String credentials(String email, String password) {
