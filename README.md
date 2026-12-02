@@ -193,3 +193,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - [x] Production profile and health checks (Spring Boot Actuator)
 - [ ] Frontend client
 - [ ] Companies and roles
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
