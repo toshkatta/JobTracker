@@ -108,6 +108,10 @@
                         <eclipse>
                             <file>${project.basedir}/config/java-formatter.xml</file>
                         </eclipse>
+                        <!-- Google Java Style 3.3.3: static imports, blank line, all other imports, each block in ASCII order. -->
+                        <importOrder>
+                            <order>\#,</order>
+                        </importOrder>
                     </java>
                 </configuration>
                 <executions>

@@ -1,12 +1,11 @@
 package com.todoratanasov.jobtracker.controller;
 
-import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.config.OpenApiConfig;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
+import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.security.AuthenticatedUser;
 import com.todoratanasov.jobtracker.service.JobApplicationService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -15,7 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-
+import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
@@ -36,8 +35,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import java.util.UUID;
 
 @Tag(name = OpenApiConfig.TAG_JOB_APPLICATIONS)
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)

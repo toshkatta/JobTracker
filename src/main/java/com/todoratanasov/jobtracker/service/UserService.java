@@ -3,10 +3,9 @@ package com.todoratanasov.jobtracker.service;
 import com.todoratanasov.jobtracker.error.SignedInUserMissingException;
 import com.todoratanasov.jobtracker.model.UserResponse;
 import com.todoratanasov.jobtracker.repository.UserRepository;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 public class UserService {

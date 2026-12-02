@@ -1,10 +1,8 @@
 package com.todoratanasov.jobtracker.model;
 
-import java.util.UUID;
-
 import com.todoratanasov.jobtracker.entity.User;
-
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.UUID;
 
 public record UserResponse(
     @Schema(description = "User id", example = ApiExamples.USER_ID) UUID id,

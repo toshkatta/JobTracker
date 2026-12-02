@@ -2,12 +2,11 @@ package com.todoratanasov.jobtracker;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-
-import org.junit.jupiter.api.Test;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import org.junit.jupiter.api.Test;
 
 public class OpenApiDocsTest extends AbstractIntegrationTest {
 

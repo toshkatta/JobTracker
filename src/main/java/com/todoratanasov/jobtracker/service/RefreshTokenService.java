@@ -1,5 +1,10 @@
 package com.todoratanasov.jobtracker.service;
 
+import com.todoratanasov.jobtracker.config.JwtProperties;
+import com.todoratanasov.jobtracker.entity.RefreshToken;
+import com.todoratanasov.jobtracker.entity.User;
+import com.todoratanasov.jobtracker.error.InvalidRefreshTokenException;
+import com.todoratanasov.jobtracker.repository.RefreshTokenRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -9,14 +14,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
-
 import org.springframework.stereotype.Service;
-
-import com.todoratanasov.jobtracker.config.JwtProperties;
-import com.todoratanasov.jobtracker.entity.RefreshToken;
-import com.todoratanasov.jobtracker.entity.User;
-import com.todoratanasov.jobtracker.error.InvalidRefreshTokenException;
-import com.todoratanasov.jobtracker.repository.RefreshTokenRepository;
 
 @Service
 public class RefreshTokenService {

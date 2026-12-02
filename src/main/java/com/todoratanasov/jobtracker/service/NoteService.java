@@ -8,11 +8,10 @@ import com.todoratanasov.jobtracker.model.NoteRequest;
 import com.todoratanasov.jobtracker.model.NoteResponse;
 import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
 import com.todoratanasov.jobtracker.repository.NoteRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class NoteService {

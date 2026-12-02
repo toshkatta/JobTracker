@@ -1,6 +1,6 @@
 # Coding standards
 
-The rules a review checks a diff against. Formatting (Spotless), import and declaration-order rules (Checkstyle), and edits to existing migrations (pre-commit hook) are enforced by tooling, so they are left out here.
+The rules a review checks a diff against. Formatting and import order (Spotless), unused imports and declaration order (Checkstyle), and edits to existing migrations (pre-commit hook) are enforced by tooling, so they are left out here.
 
 **Reporting:** the project owner is new to Java and Spring. Each finding names the rule, quotes the hunk, and gives the *why* in one plain sentence, so the review also teaches.
 

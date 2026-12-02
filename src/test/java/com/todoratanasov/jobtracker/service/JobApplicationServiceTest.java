@@ -8,9 +8,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.todoratanasov.jobtracker.entity.JobApplication;
+import com.todoratanasov.jobtracker.entity.User;
+import com.todoratanasov.jobtracker.error.InvalidSortException;
+import com.todoratanasov.jobtracker.model.JobApplicationRequest;
+import com.todoratanasov.jobtracker.model.JobApplicationStatus;
+import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
+import com.todoratanasov.jobtracker.repository.UserRepository;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,14 +24,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-
-import com.todoratanasov.jobtracker.entity.JobApplication;
-import com.todoratanasov.jobtracker.entity.User;
-import com.todoratanasov.jobtracker.error.InvalidSortException;
-import com.todoratanasov.jobtracker.model.JobApplicationStatus;
-import com.todoratanasov.jobtracker.model.JobApplicationRequest;
-import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
-import com.todoratanasov.jobtracker.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class JobApplicationServiceTest {
