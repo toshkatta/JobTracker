@@ -35,6 +35,9 @@ public class Note {
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
 
+  @Column(nullable = false)
+  private Instant updatedAt;
+
   protected Note() {
   }
 
@@ -43,11 +46,13 @@ public class Note {
     this.content = content;
     this.important = important;
     this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    this.updatedAt = createdAt;
   }
 
   public void edit(String content, boolean important) {
     this.content = content;
     this.important = important;
+    this.updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
   }
 
   public UUID getId() {
@@ -68,5 +73,9 @@ public class Note {
 
   public Instant getCreatedAt() {
     return createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
   }
 }

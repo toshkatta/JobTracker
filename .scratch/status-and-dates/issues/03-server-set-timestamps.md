@@ -24,13 +24,13 @@ If note editing (`.scratch/note-editing`) has already landed, add a test that ed
 
 **Blocked by:** 02 (Record Applied On, newest first). Both change the job application response and add migrations, which must be applied in order.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Creating a **Job Application** returns `createdAt` and `updatedAt`.
-- [ ] After a `PUT` that changes a field, `createdAt` is unchanged and `updatedAt` is later.
-- [ ] `createdAt` and `updatedAt` values sent in a create or replace body are ignored.
-- [ ] `sort=updatedAt,desc` returns the most recently changed **Job Application** first, and `sort=createdAt,asc` works.
-- [ ] Adding a **Note** to a **Job Application** doesn't change the **Job Application**'s `updatedAt`.
-- [ ] Note responses include `updatedAt`, equal to or after `createdAt`.
-- [ ] The existing sortable-fields unit test passes.
-- [ ] The list operation's sortable fields in the API docs, and the README's sortable-fields list, include `createdAt` and `updatedAt`.
+- [x] Creating a **Job Application** returns `createdAt` and `updatedAt`.
+- [x] After a `PUT` that changes a field, `createdAt` is unchanged and `updatedAt` is later.
+- [x] `createdAt` and `updatedAt` values sent in a create or replace body are ignored.
+- [x] `sort=updatedAt,desc` returns the most recently changed **Job Application** first, and `sort=createdAt,asc` works.
+- [x] Adding a **Note** to a **Job Application** doesn't change the **Job Application**'s `updatedAt`.
+- [x] Note responses include `updatedAt`, equal to or after `createdAt`.
+- [x] The existing sortable-fields unit test passes.
+- [x] The list operation's sortable fields in the API docs, and the README's sortable-fields list, include `createdAt` and `updatedAt`.

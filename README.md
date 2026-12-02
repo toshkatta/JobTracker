@@ -133,7 +133,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | PUT | `/job-applications/{id}/notes/{noteId}` | Edit a note (replaces content and flag) |
 | DELETE | `/job-applications/{id}/notes/{noteId}` | Delete a note |
 
-Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`; the default is newest `appliedOn` first. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
+Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`, `createdAt`, `updatedAt`; the default is newest `appliedOn` first. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
 
 Validation failures return `400` with the failing fields:
 

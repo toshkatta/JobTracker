@@ -22,7 +22,16 @@ public record JobApplicationResponse(
     @Schema(
         description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
         example = ApiExamples.TIMESTAMP
-    ) Instant appliedOn
+    ) Instant appliedOn,
+    @Schema(
+        description = "When the job application was added to the tracker (UTC), set by the server",
+        example = ApiExamples.TIMESTAMP
+    ) Instant createdAt,
+    @Schema(
+        description = "When the job application's own fields last changed (UTC), set by the server. "
+            + "Changes to its notes don't count.",
+        example = ApiExamples.TIMESTAMP
+    ) Instant updatedAt
 ) {
   public static final Set<String> SORTABLE_FIELDS = Arrays.stream(JobApplicationResponse.class.getRecordComponents())
       .map(RecordComponent::getName)
@@ -35,7 +44,9 @@ public record JobApplicationResponse(
         entity.getPosition(),
         entity.getStatus(),
         entity.getSalary(),
-        entity.getAppliedOn()
+        entity.getAppliedOn(),
+        entity.getCreatedAt(),
+        entity.getUpdatedAt()
     );
   }
 }

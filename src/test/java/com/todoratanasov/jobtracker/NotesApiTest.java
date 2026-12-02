@@ -18,7 +18,14 @@ import org.springframework.test.web.servlet.ResultActions;
 
 public class NotesApiTest extends AbstractIntegrationTest {
 
-  record NoteBody(UUID id, UUID jobApplicationId, String content, boolean important, Instant createdAt) {
+  record NoteBody(
+      UUID id,
+      UUID jobApplicationId,
+      String content,
+      boolean important,
+      Instant createdAt,
+      Instant updatedAt
+  ) {
   }
 
   private static final String NOTES_URL = ApiPaths.API_PREFIX + ApiPaths.JOB_APPLICATION_NOTES;
@@ -76,10 +83,26 @@ public class NotesApiTest extends AbstractIntegrationTest {
     var created = createNote(user, billa.id(), noteBody, isNoteImportant);
 
     assertThat(created.id()).isNotNull();
-    assertThat(created)
-        .isEqualTo(new NoteBody(created.id(), billa.id(), noteBody, isNoteImportant, created.createdAt()));
+    assertThat(created.updatedAt()).isAfterOrEqualTo(created.createdAt());
+    assertThat(created).isEqualTo(
+        new NoteBody(created.id(), billa.id(), noteBody, isNoteImportant, created.createdAt(), created.updatedAt())
+    );
 
     assertThat(listNotes(user, billa.id())).containsExactly(created);
+  }
+
+  @Test
+  void addingEditingAndDeletingNotes_leavesTheJobApplicationsUpdatedAtUnchanged() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody penny = jobApplications.create(user, "Penny");
+
+    NoteBody note = createNote(user, penny.id(), "Test note content", false);
+    editNote(user, penny.id(), note.id(), """
+        {"content": "Edited note content", "important": true}""").andExpect(status().isOk());
+    mockMvc.perform(delete(NOTE_URL, penny.id(), note.id()).header(HttpHeaders.AUTHORIZATION, user.authorization()))
+        .andExpect(status().isNoContent());
+
+    assertThat(jobApplications.fetch(user, penny.id()).updatedAt()).isEqualTo(penny.updatedAt());
   }
 
   @Test
@@ -313,7 +336,7 @@ public class NotesApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void edit_returnsTheEditedNote_andKeepsItsIdCreationTimeAndPosition() throws Exception {
+  void edit_returnsTheEditedNote_movesUpdatedAtForward_andKeepsItsIdCreationTimeAndPosition() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody lidl = jobApplications.create(user, "Lidl");
     NoteBody firstNote = createNote(user, lidl.id(), "Test first note", false);
@@ -327,8 +350,10 @@ public class NotesApiTest extends AbstractIntegrationTest {
         NoteBody.class
     );
 
-    assertThat(edited)
-        .isEqualTo(new NoteBody(secondNote.id(), lidl.id(), "Test second note", true, secondNote.createdAt()));
+    assertThat(edited.updatedAt()).isAfter(secondNote.updatedAt());
+    assertThat(edited).isEqualTo(
+        new NoteBody(secondNote.id(), lidl.id(), "Test second note", true, secondNote.createdAt(), edited.updatedAt())
+    );
     assertThat(listNotes(user, lidl.id())).containsExactly(firstNote, edited, thirdNote);
   }
 

@@ -52,7 +52,7 @@ public class JobApplicationController {
 
   @Operation(
       summary = "List your job applications",
-      description = "Paginated. Sortable fields: id, company, position, status, salary, appliedOn. "
+      description = "Paginated. Sortable fields: id, company, position, status, salary, appliedOn, createdAt, updatedAt. "
           + "Newest appliedOn first by default."
   )
   @ApiResponse(responseCode = "200", description = "One page of your job applications")

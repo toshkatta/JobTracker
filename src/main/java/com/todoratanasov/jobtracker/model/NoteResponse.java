@@ -14,7 +14,10 @@ public record NoteResponse(
     ) UUID jobApplicationId,
     @Schema(description = "Note content", example = "Prioritize this one") String content,
     @Schema(description = "Whether or not the note is considered important", example = "false") boolean important,
-    @Schema(description = "When the note was created (UTC)", example = ApiExamples.TIMESTAMP) Instant createdAt
+    @Schema(description = "When the note was created (UTC)", example = ApiExamples.TIMESTAMP) Instant createdAt,
+    @Schema(
+        description = "When the note last changed (UTC), set by the server", example = ApiExamples.TIMESTAMP
+    ) Instant updatedAt
 ) {
   public static NoteResponse from(Note note) {
     return new NoteResponse(
@@ -22,7 +25,8 @@ public record NoteResponse(
         note.getJobApplication().getId(),
         note.getContent(),
         note.isImportant(),
-        note.getCreatedAt()
+        note.getCreatedAt(),
+        note.getUpdatedAt()
     );
   }
 }

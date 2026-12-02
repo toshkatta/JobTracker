@@ -40,6 +40,12 @@ public class JobApplication {
   @Column(nullable = false)
   private Instant appliedOn;
 
+  @Column(nullable = false, updatable = false)
+  private Instant createdAt;
+
+  @Column(nullable = false)
+  private Instant updatedAt;
+
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, updatable = false)
   private User owner;
@@ -57,10 +63,13 @@ public class JobApplication {
   ) {
     this.owner = owner;
     assignFields(company, position, status, salary, appliedOn);
+    this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    this.updatedAt = createdAt;
   }
 
   public void replace(String company, String position, JobApplicationStatus status, Integer salary, Instant appliedOn) {
     assignFields(company, position, status, salary, appliedOn);
+    this.updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
   }
 
   public UUID getId() {
@@ -85,6 +94,14 @@ public class JobApplication {
 
   public Instant getAppliedOn() {
     return appliedOn;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
   }
 
   // Private, so the constructor never calls a method that a subclass (such as a Hibernate proxy) could override.

@@ -40,6 +40,16 @@ final class JobApplicationClient {
     return jsonMapper.readValue(json, JobApplicationBody.class);
   }
 
+  JobApplicationBody fetch(TestUser user, UUID id) throws Exception {
+    String json = mockMvc.perform(
+        MockMvcRequestBuilders.get(URL + "/{id}", id).header(HttpHeaders.AUTHORIZATION, user.authorization())
+    )
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+
+    return jsonMapper.readValue(json, JobApplicationBody.class);
+  }
+
   /** Sends the POST without checking the outcome, for tests that expect it to fail. */
   ResultActions post(TestUser user, String company, String status, String appliedOn) throws Exception {
     return mockMvc.perform(
