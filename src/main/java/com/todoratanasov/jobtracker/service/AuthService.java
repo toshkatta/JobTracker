@@ -5,7 +5,6 @@ import com.todoratanasov.jobtracker.error.EmailAlreadyUsedException;
 import com.todoratanasov.jobtracker.error.InvalidCredentialsException;
 import com.todoratanasov.jobtracker.error.InvalidRefreshTokenException;
 import com.todoratanasov.jobtracker.model.LoginRequest;
-import com.todoratanasov.jobtracker.model.RefreshRequest;
 import com.todoratanasov.jobtracker.model.RegisterRequest;
 import com.todoratanasov.jobtracker.model.TokenResponse;
 import com.todoratanasov.jobtracker.model.UserResponse;
@@ -72,8 +71,8 @@ public class AuthService {
   }
 
   @Transactional
-  public void logout(RefreshRequest request) {
-    refreshTokenService.revokeTokenFamily(request.refreshToken());
+  public void logout(String refreshToken) {
+    refreshTokenService.revokeTokenFamily(refreshToken);
   }
 
   private TokenResponse buildTokenResponse(User user, String refreshToken) {

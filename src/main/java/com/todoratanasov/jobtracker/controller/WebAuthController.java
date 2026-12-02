@@ -44,6 +44,10 @@ public class WebAuthController {
   private static final String SET_COOKIE_DESCRIPTION = "`refresh_token=<token>; Path=" + REFRESH_COOKIE_PATH
       + "; Max-Age=<refresh TTL in seconds>; Secure; HttpOnly; SameSite=Strict`";
 
+  /** Shared with the InvalidRefreshCookie response in {@link OpenApiConfig}. */
+  public static final String CLEARED_SET_COOKIE_DESCRIPTION = "`refresh_token=; Path=" + REFRESH_COOKIE_PATH
+      + "; Max-Age=0; ...`, which tells the browser to delete the cookie";
+
   private final AuthService service;
   private final JwtProperties jwtProperties;
 
@@ -104,6 +108,34 @@ public class WebAuthController {
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken()).toString())
         .body(WebTokenResponse.from(tokens));
+  }
+
+  @Operation(
+      summary = "Log out (browser)",
+      description = "No body: the browser sends the refresh_token cookie. Revokes its whole token family and "
+          + "clears the cookie. Always returns 204, even without a cookie or with an unknown one. "
+          + "Already-issued access tokens stay valid until they expire."
+  )
+  @ApiResponse(
+      responseCode = "204",
+      description = "Token family revoked (or no or unknown cookie) and the cookie cleared",
+      headers = @Header(
+          name = HttpHeaders.SET_COOKIE,
+          description = CLEARED_SET_COOKIE_DESCRIPTION,
+          schema = @Schema(type = "string")
+      )
+  )
+  @PostMapping(ApiPaths.LOGOUT)
+  public ResponseEntity<Void> logout(
+      @Parameter(description = "Set by web login; the browser sends it automatically")
+      @CookieValue(name = REFRESH_COOKIE, required = false) @Nullable String refreshToken
+  ) {
+    if (refreshToken != null) {
+      service.logout(refreshToken);
+    }
+    return ResponseEntity.noContent()
+        .header(HttpHeaders.SET_COOKIE, clearedRefreshCookie().toString())
+        .build();
   }
 
   /** The cookie is useless once refresh has rejected it, so tell the browser to drop it. */

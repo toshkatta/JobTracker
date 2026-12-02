@@ -30,6 +30,8 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
             jsonPath("$.paths['/api/auth/web/refresh'].post.responses['401'].$ref")
                 .value("#/components/responses/InvalidRefreshCookie")
         )
+        .andExpect(jsonPath("$.paths['/api/auth/web/logout'].post.tags[0]").value("Authentication"))
+        .andExpect(jsonPath("$.paths['/api/auth/web/logout'].post.responses['204'].headers['Set-Cookie']").exists())
         .andExpect(jsonPath("$.components.responses.InvalidRefreshCookie.headers['Set-Cookie']").exists())
         .andExpect(
             jsonPath("$.components.responses.InvalidRefreshCookie.content.*.schema.$ref")

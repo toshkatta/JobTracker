@@ -76,6 +76,6 @@ public class AuthController {
   @PostMapping(ApiPaths.LOGOUT)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void logout(@Valid @RequestBody RefreshRequest request) {
-    service.logout(request);
+    service.logout(request.refreshToken());
   }
 }

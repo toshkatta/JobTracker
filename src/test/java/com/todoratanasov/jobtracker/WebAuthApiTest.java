@@ -147,4 +147,29 @@ public class WebAuthApiTest extends AbstractIntegrationTest {
   void webRefresh_withAnUnknownCookie_returns401_andClearsTheCookie() throws Exception {
     assertClearsTheRefreshCookie(postWebRefresh("not-a-real-token").andExpect(status().isUnauthorized()));
   }
+
+  @Test
+  void webLogout_withTheLoginCookie_returns204_andClearsTheCookie() throws Exception {
+    assertClearsTheRefreshCookie(postWebLogout(webLoginCookie()).andExpect(status().isNoContent()));
+  }
+
+  @Test
+  void webLogout_revokesTheTokenFamily_soTheCookieNoLongerRefreshes() throws Exception {
+    String loginCookie = webLoginCookie();
+    String rotatedCookie = refreshCookieValue(postWebRefresh(loginCookie).andExpect(status().isOk()).andReturn());
+
+    postWebLogout(rotatedCookie).andExpect(status().isNoContent());
+
+    postWebRefresh(rotatedCookie).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void webLogout_withoutACookie_returns204_andStillClearsTheCookie() throws Exception {
+    assertClearsTheRefreshCookie(mockMvc.perform(post(WEB_LOGOUT_URL)).andExpect(status().isNoContent()));
+  }
+
+  @Test
+  void webLogout_withAnUnknownCookie_returns204_andClearsTheCookie() throws Exception {
+    assertClearsTheRefreshCookie(postWebLogout("not-a-real-token").andExpect(status().isNoContent()));
+  }
 }

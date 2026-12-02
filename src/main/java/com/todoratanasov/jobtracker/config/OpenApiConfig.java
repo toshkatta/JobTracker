@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 
-import com.todoratanasov.jobtracker.controller.ApiPaths;
+import com.todoratanasov.jobtracker.controller.WebAuthController;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -130,10 +130,7 @@ public class OpenApiConfig {
       );
       invalidRefreshCookie.addHeaderObject(
           HttpHeaders.SET_COOKIE, new Header()
-              .description(
-                  "`refresh_token=; Path=" + ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB
-                      + "; Max-Age=0; ...`, which tells the browser to delete the cookie"
-              )
+              .description(WebAuthController.CLEARED_SET_COOKIE_DESCRIPTION)
               .schema(new StringSchema())
       );
       components.addResponses("InvalidRefreshCookie", invalidRefreshCookie);

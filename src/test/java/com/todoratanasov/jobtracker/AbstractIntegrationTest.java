@@ -36,6 +36,8 @@ abstract class AbstractIntegrationTest {
   protected static final String WEB_LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN;
   protected static final String WEB_REFRESH_URL =
       ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.REFRESH;
+  protected static final String WEB_LOGOUT_URL =
+      ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGOUT;
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.
@@ -92,6 +94,10 @@ abstract class AbstractIntegrationTest {
 
   protected ResultActions postWebRefresh(String cookieValue) throws Exception {
     return mockMvc.perform(post(WEB_REFRESH_URL).cookie(new Cookie(REFRESH_COOKIE, cookieValue)));
+  }
+
+  protected ResultActions postWebLogout(String cookieValue) throws Exception {
+    return mockMvc.perform(post(WEB_LOGOUT_URL).cookie(new Cookie(REFRESH_COOKIE, cookieValue)));
   }
 
   /** Logs a new user in through web login and returns the refresh cookie value it set. */
