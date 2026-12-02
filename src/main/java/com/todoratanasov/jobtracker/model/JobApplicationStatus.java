@@ -4,5 +4,7 @@ public enum JobApplicationStatus {
   APPLIED,
   INTERVIEW,
   OFFER,
-  REJECTED
+  ACCEPTED,
+  REJECTED,
+  WITHDRAWN
 }

@@ -1,5 +1,6 @@
 package com.todoratanasov.jobtracker;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -52,6 +53,15 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath(NOTE_PUT + ".responses['400']").exists())
         .andExpect(jsonPath(NOTE_PUT + ".responses['404']").exists())
         .andExpect(jsonPath("$.components.schemas.Problem").exists());
+  }
+
+  @Test
+  void openApiDocs_listAllSixJobApplicationStatuses() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.components.schemas.JobApplicationRequest.properties.status.enum")
+                .value(contains("APPLIED", "INTERVIEW", "OFFER", "ACCEPTED", "REJECTED", "WITHDRAWN"))
+        );
   }
 
   @Test

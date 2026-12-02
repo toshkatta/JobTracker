@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -65,6 +68,16 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     );
 
     assertThat(fetched).isEqualTo(created);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "ACCEPTED", "WITHDRAWN" })
+  void create_acceptsTheAcceptedAndWithdrawnStatuses(String status) throws Exception {
+    TestUser user = registerAndLogin();
+
+    JobApplicationBody created = jobApplications.create(user, "Acme", status);
+
+    assertThat(created).isEqualTo(new JobApplicationBody(created.id(), "Acme", "Dev", status, 5000));
   }
 
   @Test
@@ -142,6 +155,60 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(schwarzGruppePage.page().totalElements()).isEqualTo(2);
     assertThat(metroAGPage.content()).containsExactly(metro);
     assertThat(metroAGPage.page().totalElements()).isEqualTo(1);
+  }
+
+  @Test
+  void list_filteredByAcceptedOrWithdrawn_returnsOnlyTheCallersJobApplicationsWithThatStatus() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    jobApplications.create(user, "Kaufland", "APPLIED");
+    JobApplicationBody lidl = jobApplications.create(user, "Lidl", "ACCEPTED");
+    JobApplicationBody metro = jobApplications.create(user, "Metro", "WITHDRAWN");
+    jobApplications.create(otherUser, "Billa", "ACCEPTED");
+    jobApplications.create(otherUser, "Penny", "WITHDRAWN");
+
+    PageBody accepted = readBody(
+        mockMvc.perform(
+            get(JOB_APPLICATIONS_URL)
+                .param("status", "ACCEPTED")
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+        )
+            .andExpect(status().isOk()),
+        PageBody.class
+    );
+    PageBody withdrawn = readBody(
+        mockMvc.perform(
+            get(JOB_APPLICATIONS_URL)
+                .param("status", "WITHDRAWN")
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+        )
+            .andExpect(status().isOk()),
+        PageBody.class
+    );
+
+    assertThat(accepted.content()).containsExactly(lidl);
+    assertThat(withdrawn.content()).containsExactly(metro);
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "REJECTED, APPLIED", "OFFER, ACCEPTED", "OFFER, WITHDRAWN" })
+  void update_changesTheStatusToAnyOther(String from, String to) throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody original = jobApplications.create(user, "Acme", from);
+
+    var updated = readBody(
+        mockMvc.perform(
+            put(JOB_APPLICATION_URL, original.id())
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"company":"Acme","position":"Dev","status":"%s","salary":5000}""".formatted(to))
+        )
+            .andExpect(status().isOk()),
+        JobApplicationBody.class
+    );
+
+    assertThat(updated).isEqualTo(new JobApplicationBody(original.id(), "Acme", "Dev", to, 5000));
   }
 
   @Test

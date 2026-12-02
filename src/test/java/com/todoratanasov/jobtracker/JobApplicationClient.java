@@ -22,14 +22,18 @@ final class JobApplicationClient {
   }
 
   JobApplicationBody create(TestUser user, String company) throws Exception {
+    return create(user, company, "APPLIED");
+  }
+
+  JobApplicationBody create(TestUser user, String company, String status) throws Exception {
     String json = mockMvc.perform(
         post(URL)
             .header(HttpHeaders.AUTHORIZATION, user.authorization())
             .contentType(MediaType.APPLICATION_JSON)
             .content(
                 """
-                    {"company":"%s","position":"Dev","status":"APPLIED","salary":5000}"""
-                    .formatted(company)
+                    {"company":"%s","position":"Dev","status":"%s","salary":5000}"""
+                    .formatted(company, status)
             )
     )
         .andExpect(status().isCreated())
