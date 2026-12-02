@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -35,6 +37,9 @@ public class JobApplication {
 
   private Integer salary;
 
+  @Column(nullable = false)
+  private Instant appliedOn;
+
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, updatable = false)
   private User owner;
@@ -42,19 +47,20 @@ public class JobApplication {
   protected JobApplication() {
   }
 
-  public JobApplication(User owner, String company, String position, JobApplicationStatus status, Integer salary) {
+  public JobApplication(
+      User owner,
+      String company,
+      String position,
+      JobApplicationStatus status,
+      Integer salary,
+      Instant appliedOn
+  ) {
     this.owner = owner;
-    this.company = company;
-    this.position = position;
-    this.status = status;
-    this.salary = salary;
+    assignFields(company, position, status, salary, appliedOn);
   }
 
-  public void update(String company, String position, JobApplicationStatus status, Integer salary) {
-    this.company = company;
-    this.position = position;
-    this.status = status;
-    this.salary = salary;
+  public void update(String company, String position, JobApplicationStatus status, Integer salary, Instant appliedOn) {
+    assignFields(company, position, status, salary, appliedOn);
   }
 
   public UUID getId() {
@@ -75,5 +81,25 @@ public class JobApplication {
 
   public Integer getSalary() {
     return salary;
+  }
+
+  public Instant getAppliedOn() {
+    return appliedOn;
+  }
+
+  // Private, so the constructor never calls a method that a subclass (such as a Hibernate proxy) could override.
+  private void assignFields(
+      String company,
+      String position,
+      JobApplicationStatus status,
+      Integer salary,
+      Instant appliedOn
+  ) {
+    this.company = company;
+    this.position = position;
+    this.status = status;
+    this.salary = salary;
+    // Postgres keeps microseconds, so finer input would differ between this response and a later read.
+    this.appliedOn = appliedOn.truncatedTo(ChronoUnit.MICROS);
   }
 }

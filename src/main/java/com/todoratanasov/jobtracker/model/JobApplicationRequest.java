@@ -3,8 +3,10 @@ package com.todoratanasov.jobtracker.model;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 
 public record JobApplicationRequest(
     @Schema(description = "Company you applied to", example = "Acme") @NotBlank @Size(max = 100) String company,
@@ -12,6 +14,10 @@ public record JobApplicationRequest(
     @Schema(
         description = "Where the job application currently stands", example = "APPLIED"
     ) @NotNull JobApplicationStatus status,
-    @Schema(description = "Offered or expected salary, optional", example = "5000") @PositiveOrZero Integer salary
+    @Schema(description = "Offered or expected salary, optional", example = "5000") @PositiveOrZero Integer salary,
+    @Schema(
+        description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
+        example = ApiExamples.TIMESTAMP
+    ) @NotNull @PastOrPresent Instant appliedOn
 ) {
 }

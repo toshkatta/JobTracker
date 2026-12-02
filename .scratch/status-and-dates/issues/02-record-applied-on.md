@@ -25,16 +25,16 @@ The test client and the test-local job application body gain `appliedOn`. The on
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Creating without `appliedOn` returns 400 with an `appliedOn` field error.
-- [ ] Creating with a moment one hour in the future returns 400.
-- [ ] Creating with a past moment returns 201 and returns `appliedOn` unchanged, in UTC with `Z`. Fetching the **Job Application** returns the same value.
-- [ ] A date-only string such as `2026-12-02` returns 400.
-- [ ] A value with an offset (`…T11:30:00+02:00`) comes back as the same instant in UTC (`…T09:30:00Z`).
-- [ ] With no `sort` parameter, the list returns the newest `appliedOn` first, and two **Job Applications** with identical `appliedOn` come back newest id first.
-- [ ] `sort=appliedOn,asc` returns oldest first.
-- [ ] Replacing a **Job Application** with `PUT` can change its `appliedOn`.
-- [ ] The existing sortable-fields unit test passes.
-- [ ] Every other existing integration test passes after the test client sends `appliedOn`.
-- [ ] The OpenAPI `appliedOn` descriptions, the list operation's sortable fields and the README are updated as described.
+- [x] Creating without `appliedOn` returns 400 with an `appliedOn` field error.
+- [x] Creating with a moment one hour in the future returns 400.
+- [x] Creating with a past moment returns 201 and returns `appliedOn` unchanged, in UTC with `Z`. Fetching the **Job Application** returns the same value.
+- [x] A date-only string such as `2026-12-02` returns 400.
+- [x] A value with an offset (`…T11:30:00+02:00`) comes back as the same instant in UTC (`…T09:30:00Z`).
+- [x] With no `sort` parameter, the list returns the newest `appliedOn` first, and two **Job Applications** with identical `appliedOn` come back newest id first.
+- [x] `sort=appliedOn,asc` returns oldest first.
+- [x] Replacing a **Job Application** with `PUT` can change its `appliedOn`.
+- [x] The existing sortable-fields unit test passes.
+- [x] Every other existing integration test passes after the test client sends `appliedOn`.
+- [x] The OpenAPI `appliedOn` descriptions, the list operation's sortable fields and the README are updated as described.

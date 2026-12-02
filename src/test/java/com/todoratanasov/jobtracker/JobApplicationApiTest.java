@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +41,14 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     jobApplications = new JobApplicationClient(mockMvc, jsonMapper);
   }
 
+  private PageBody listJobApplications(TestUser user, String query) throws Exception {
+    return readBody(
+        mockMvc.perform(get(JOB_APPLICATIONS_URL + query).header(HttpHeaders.AUTHORIZATION, user.authorization()))
+            .andExpect(status().isOk()),
+        PageBody.class
+    );
+  }
+
   @Test
   void create_returnsTheCreatedJobApplication_andItCanBeFetched() throws Exception {
     TestUser user = registerAndLogin();
@@ -48,7 +59,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, user.authorization())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"company":"Acme","position":"Backend Dev","status":"APPLIED","salary":5000}""")
+                    {"company":"Acme","position":"Backend Dev","status":"APPLIED","salary":5000,
+                    "appliedOn":"2026-11-20T09:30:00Z"}""")
         )
             .andExpect(status().isCreated())
             .andExpect(header().exists(HttpHeaders.LOCATION)),
@@ -56,7 +68,9 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     );
 
     assertThat(created.id()).isNotNull();
-    assertThat(created).isEqualTo(new JobApplicationBody(created.id(), "Acme", "Backend Dev", "APPLIED", 5000));
+    assertThat(created).isEqualTo(
+        new JobApplicationBody(created.id(), "Acme", "Backend Dev", "APPLIED", 5000, "2026-11-20T09:30:00Z")
+    );
 
     var fetched = readBody(
         mockMvc.perform(
@@ -77,7 +91,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
 
     JobApplicationBody created = jobApplications.create(user, "Acme", status);
 
-    assertThat(created).isEqualTo(new JobApplicationBody(created.id(), "Acme", "Dev", status, 5000));
+    assertThat(created)
+        .isEqualTo(new JobApplicationBody(created.id(), "Acme", "Dev", status, 5000, "2026-11-02T09:30:00Z"));
   }
 
   @Test
@@ -107,7 +122,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             .header(HttpHeaders.AUTHORIZATION, intruderAuth)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
-                {"company": "Hacked", "position": "Hacker", "status": "OFFER", "salary": 6000}""")
+                {"company": "Hacked", "position": "Hacker", "status": "OFFER", "salary": 6000,
+                "appliedOn": "2026-11-20T09:30:00Z"}""")
     )
         .andExpect(status().isNotFound());
 
@@ -132,24 +148,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     JobApplicationBody lidl = jobApplications.create(schwarzGruppe, "Lidl");
     JobApplicationBody metro = jobApplications.create(metroAG, "Metro");
 
-    PageBody schwarzGruppePage = readBody(
-        mockMvc.perform(
-            get(JOB_APPLICATIONS_URL).header(
-                HttpHeaders.AUTHORIZATION, schwarzGruppe.authorization()
-            )
-        )
-            .andExpect(status().isOk()),
-        PageBody.class
-    );
-    PageBody metroAGPage = readBody(
-        mockMvc.perform(
-            get(JOB_APPLICATIONS_URL).header(
-                HttpHeaders.AUTHORIZATION, metroAG.authorization()
-            )
-        )
-            .andExpect(status().isOk()),
-        PageBody.class
-    );
+    PageBody schwarzGruppePage = listJobApplications(schwarzGruppe, "");
+    PageBody metroAGPage = listJobApplications(metroAG, "");
 
     assertThat(schwarzGruppePage.content()).containsExactlyInAnyOrder(kaufland, lidl);
     assertThat(schwarzGruppePage.page().totalElements()).isEqualTo(2);
@@ -167,24 +167,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     jobApplications.create(otherUser, "Billa", "ACCEPTED");
     jobApplications.create(otherUser, "Penny", "WITHDRAWN");
 
-    PageBody accepted = readBody(
-        mockMvc.perform(
-            get(JOB_APPLICATIONS_URL)
-                .param("status", "ACCEPTED")
-                .header(HttpHeaders.AUTHORIZATION, user.authorization())
-        )
-            .andExpect(status().isOk()),
-        PageBody.class
-    );
-    PageBody withdrawn = readBody(
-        mockMvc.perform(
-            get(JOB_APPLICATIONS_URL)
-                .param("status", "WITHDRAWN")
-                .header(HttpHeaders.AUTHORIZATION, user.authorization())
-        )
-            .andExpect(status().isOk()),
-        PageBody.class
-    );
+    PageBody accepted = listJobApplications(user, "?status=ACCEPTED");
+    PageBody withdrawn = listJobApplications(user, "?status=WITHDRAWN");
 
     assertThat(accepted.content()).containsExactly(lidl);
     assertThat(withdrawn.content()).containsExactly(metro);
@@ -194,21 +178,59 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   @CsvSource({ "REJECTED, APPLIED", "OFFER, ACCEPTED", "OFFER, WITHDRAWN" })
   void update_changesTheStatusToAnyOther(String from, String to) throws Exception {
     TestUser user = registerAndLogin();
-    JobApplicationBody original = jobApplications.create(user, "Acme", from);
+    JobApplicationBody original = jobApplications.create(user, "Acme", from, "2026-11-02T09:30:00Z");
 
     var updated = readBody(
-        mockMvc.perform(
-            put(JOB_APPLICATION_URL, original.id())
-                .header(HttpHeaders.AUTHORIZATION, user.authorization())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"company":"Acme","position":"Dev","status":"%s","salary":5000}""".formatted(to))
-        )
-            .andExpect(status().isOk()),
+        jobApplications.put(user, original.id(), "Acme", to, "2026-11-02T09:30:00Z").andExpect(status().isOk()),
         JobApplicationBody.class
     );
 
-    assertThat(updated).isEqualTo(new JobApplicationBody(original.id(), "Acme", "Dev", to, 5000));
+    assertThat(updated)
+        .isEqualTo(new JobApplicationBody(original.id(), "Acme", "Dev", to, 5000, "2026-11-02T09:30:00Z"));
+  }
+
+  @Test
+  void list_byDefault_returnsTheNewestAppliedOnFirst() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody middle = jobApplications.create(user, "Lidl", "APPLIED", "2026-11-10T09:00:00Z");
+    JobApplicationBody oldest = jobApplications.create(user, "Kaufland", "APPLIED", "2026-11-01T09:00:00Z");
+    JobApplicationBody newest = jobApplications.create(user, "Billa", "APPLIED", "2026-11-20T09:00:00Z");
+
+    assertThat(listJobApplications(user, "").content()).containsExactly(newest, middle, oldest);
+  }
+
+  @Test
+  void list_byDefault_returnsTheNewestIdFirstWhenAppliedOnIsIdentical() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody first = jobApplications.create(user, "Lidl", "APPLIED", "2026-11-10T09:00:00Z");
+    JobApplicationBody second = jobApplications.create(user, "Metro", "APPLIED", "2026-11-10T09:00:00Z");
+
+    assertThat(listJobApplications(user, "").content()).containsExactly(second, first);
+  }
+
+  @Test
+  void list_sortedByAppliedOnAscending_returnsTheOldestFirst() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody middle = jobApplications.create(user, "Lidl", "APPLIED", "2026-11-10T09:00:00Z");
+    JobApplicationBody oldest = jobApplications.create(user, "Kaufland", "APPLIED", "2026-11-01T09:00:00Z");
+    JobApplicationBody newest = jobApplications.create(user, "Billa", "APPLIED", "2026-11-20T09:00:00Z");
+
+    assertThat(listJobApplications(user, "?sort=appliedOn,asc").content()).containsExactly(oldest, middle, newest);
+  }
+
+  @Test
+  void update_changesTheAppliedOn() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody original = jobApplications.create(user, "Acme", "APPLIED", "2026-11-02T09:30:00Z");
+
+    var updated = readBody(
+        jobApplications.put(user, original.id(), "Acme", "APPLIED", "2026-10-28T14:00:00Z").andExpect(status().isOk()),
+        JobApplicationBody.class
+    );
+
+    assertThat(updated).isEqualTo(
+        new JobApplicationBody(original.id(), "Acme", "Dev", "APPLIED", 5000, "2026-10-28T14:00:00Z")
+    );
   }
 
   @Test
@@ -228,7 +250,58 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
 
     assertThat(error.errors())
         .extracting(FieldErrorBody::field)
-        .containsExactlyInAnyOrder("company", "position", "status");
+        .containsExactlyInAnyOrder("company", "position", "status", "appliedOn");
+  }
+
+  @Test
+  void create_withAppliedOnInTheFuture_returns400() throws Exception {
+    TestUser user = registerAndLogin();
+    String anHourFromNow = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS).toString();
+
+    ErrorBody error = readBody(
+        jobApplications.post(user, "Acme", "APPLIED", anHourFromNow).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error.errors()).extracting(FieldErrorBody::field).containsExactly("appliedOn");
+  }
+
+  @Test
+  void create_withAppliedOnFinerThanMicroseconds_returnsAndStoresItAtMicroseconds() throws Exception {
+    TestUser user = registerAndLogin();
+
+    var created = readBody(
+        jobApplications.post(user, "Acme", "APPLIED", "2026-11-20T09:30:00.123456789Z").andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+    var fetched = readBody(
+        mockMvc.perform(get(JOB_APPLICATION_URL, created.id()).header(HttpHeaders.AUTHORIZATION, user.authorization()))
+            .andExpect(status().isOk()),
+        JobApplicationBody.class
+    );
+
+    // Postgres keeps microseconds, so the create response must not promise more than a later read returns.
+    assertThat(created.appliedOn()).isEqualTo("2026-11-20T09:30:00.123456Z");
+    assertThat(fetched).isEqualTo(created);
+  }
+
+  @Test
+  void create_withDateOnlyAppliedOn_returns400() throws Exception {
+    TestUser user = registerAndLogin();
+
+    jobApplications.post(user, "Acme", "APPLIED", "2026-12-02").andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void create_withOffsetAppliedOn_returnsTheSameInstantInUtc() throws Exception {
+    TestUser user = registerAndLogin();
+
+    var created = readBody(
+        jobApplications.post(user, "Acme", "APPLIED", "2026-11-20T11:30:00+02:00").andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+
+    assertThat(created.appliedOn()).isEqualTo("2026-11-20T09:30:00Z");
   }
 
   @Test

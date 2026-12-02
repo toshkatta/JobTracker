@@ -2,6 +2,14 @@ package com.todoratanasov.jobtracker;
 
 import java.util.UUID;
 
-public record JobApplicationBody(UUID id, String company, String position, String status, Integer salary) {
+// appliedOn stays a String so tests see the exact text the API returns, including the Z suffix.
+public record JobApplicationBody(
+    UUID id,
+    String company,
+    String position,
+    String status,
+    Integer salary,
+    String appliedOn
+) {
 
 }

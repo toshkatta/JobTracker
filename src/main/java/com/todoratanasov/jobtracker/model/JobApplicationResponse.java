@@ -5,6 +5,7 @@ import com.todoratanasov.jobtracker.entity.JobApplication;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.lang.reflect.RecordComponent;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
@@ -17,7 +18,11 @@ public record JobApplicationResponse(
     @Schema(
         description = "Where the job application currently stands", example = "APPLIED"
     ) JobApplicationStatus status,
-    @Schema(description = "Offered or expected salary, optional", example = "5000") Integer salary
+    @Schema(description = "Offered or expected salary, optional", example = "5000") Integer salary,
+    @Schema(
+        description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
+        example = ApiExamples.TIMESTAMP
+    ) Instant appliedOn
 ) {
   public static final Set<String> SORTABLE_FIELDS = Arrays.stream(JobApplicationResponse.class.getRecordComponents())
       .map(RecordComponent::getName)
@@ -29,7 +34,8 @@ public record JobApplicationResponse(
         entity.getCompany(),
         entity.getPosition(),
         entity.getStatus(),
-        entity.getSalary()
+        entity.getSalary(),
+        entity.getAppliedOn()
     );
   }
 }

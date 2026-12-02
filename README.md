@@ -87,11 +87,13 @@ TOKEN=$(curl -s -X POST http://localhost:8081/api/auth/login \
 # create and list job applications
 curl -X POST http://localhost:8081/api/job-applications \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","salary":5000}'
+  -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","salary":5000,"appliedOn":"2026-12-02T09:30:00Z"}'
 
 curl "http://localhost:8081/api/job-applications?status=APPLIED&sort=salary,desc&size=10" \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+`appliedOn` is required: when you applied, as an ISO 8601 date-time in UTC such as `2026-12-02T09:30:00Z`. Convert the local date and time to UTC before sending it. It must not be in the future, and a date without a time is rejected. Responses always return it in UTC with the `Z` suffix.
 
 ### Run the tests
 
@@ -131,7 +133,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | PUT | `/job-applications/{id}/notes/{noteId}` | Edit a note (replaces content and flag) |
 | DELETE | `/job-applications/{id}/notes/{noteId}` | Delete a note |
 
-Sortable fields: `id`, `company`, `position`, `status`, `salary`. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
+Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`; the default is newest `appliedOn` first. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
 
 Validation failures return `400` with the failing fields:
 

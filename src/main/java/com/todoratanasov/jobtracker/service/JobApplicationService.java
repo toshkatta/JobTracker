@@ -54,7 +54,8 @@ public class JobApplicationService {
         request.company(),
         request.position(),
         request.status(),
-        request.salary()
+        request.salary(),
+        request.appliedOn()
     );
 
     return JobApplicationResponse.from(jobApplicationRepository.save(entity));
@@ -67,7 +68,8 @@ public class JobApplicationService {
         request.company(),
         request.position(),
         request.status(),
-        request.salary()
+        request.salary(),
+        request.appliedOn()
     );
     return JobApplicationResponse.from(entity);
   }
