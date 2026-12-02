@@ -38,7 +38,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void create_returnsTheCreatedApplication_andItCanBeFetched() throws Exception {
+  void create_returnsTheCreatedJobApplication_andItCanBeFetched() throws Exception {
     TestUser user = registerAndLogin();
 
     var created = readBody(
@@ -70,14 +70,23 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void anotherUsersApplication_looksLikeItDoesNotExist() throws Exception {
+  void anotherUsersJobApplication_looksLikeItDoesNotExist() throws Exception {
     TestUser owner = registerAndLogin();
     TestUser intruder = registerAndLogin();
     JobApplicationBody acme = jobApplications.create(owner, "Acme");
     String intruderAuth = intruder.authorization();
 
-    mockMvc.perform(get(JOB_APPLICATION_URL, acme.id()).header(HttpHeaders.AUTHORIZATION, intruderAuth))
-        .andExpect(status().isNotFound());
+    ErrorBody intruderError = readBody(
+        mockMvc.perform(get(JOB_APPLICATION_URL, acme.id()).header(HttpHeaders.AUTHORIZATION, intruderAuth))
+            .andExpect(status().isNotFound()),
+        ErrorBody.class
+    );
+    ErrorBody missingError = readBody(
+        mockMvc.perform(get(JOB_APPLICATION_URL, MISSING_ID).header(HttpHeaders.AUTHORIZATION, intruderAuth))
+            .andExpect(status().isNotFound()),
+        ErrorBody.class
+    );
+    assertThat(intruderError.title()).isEqualTo(missingError.title());
 
     mockMvc.perform(delete(JOB_APPLICATION_URL, acme.id()).header(HttpHeaders.AUTHORIZATION, intruderAuth))
         .andExpect(status().isNotFound());
@@ -91,8 +100,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     )
         .andExpect(status().isNotFound());
 
-    // and the owner's application is untouched
-    var ownerApplication = readBody(
+    // and the owner's job application is untouched
+    var ownerJobApplication = readBody(
         mockMvc.perform(
             get(JOB_APPLICATION_URL, acme.id()).header(
                 HttpHeaders.AUTHORIZATION, owner.authorization()
@@ -101,11 +110,11 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             .andExpect(status().isOk()),
         JobApplicationBody.class
     );
-    assertThat(ownerApplication).isEqualTo(acme);
+    assertThat(ownerJobApplication).isEqualTo(acme);
   }
 
   @Test
-  void list_returnsOnlyTheCallersApplications() throws Exception {
+  void list_returnsOnlyTheCallersJobApplications() throws Exception {
     TestUser schwarzGruppe = registerAndLogin();
     TestUser metroAG = registerAndLogin();
     JobApplicationBody kaufland = jobApplications.create(schwarzGruppe, "Kaufland");
@@ -158,14 +167,19 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void delete_missingApplication_returns404() throws Exception {
+  void delete_missingJobApplication_returns404() throws Exception {
     TestUser user = registerAndLogin();
 
-    mockMvc.perform(
-        delete(JOB_APPLICATION_URL, MISSING_ID)
-            .header(HttpHeaders.AUTHORIZATION, user.authorization())
-    )
-        .andExpect(status().isNotFound());
+    ErrorBody error = readBody(
+        mockMvc.perform(
+            delete(JOB_APPLICATION_URL, MISSING_ID)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+        )
+            .andExpect(status().isNotFound()),
+        ErrorBody.class
+    );
+
+    assertThat(error.title()).isEqualTo("Job application not found");
   }
 
   @Test

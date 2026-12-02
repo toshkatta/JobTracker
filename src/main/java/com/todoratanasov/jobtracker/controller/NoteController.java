@@ -41,7 +41,7 @@ public class NoteController {
   }
 
   @Operation(summary = "List the notes of a job application", description = "Oldest first")
-  @ApiResponse(responseCode = "200", description = "Your application's notes")
+  @ApiResponse(responseCode = "200", description = "Your job application's notes")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
   @GetMapping

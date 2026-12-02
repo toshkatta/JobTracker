@@ -13,14 +13,14 @@ The sweep covers:
 - Local variable names that hold a **Job Application**.
 - The README.
 
-Spring's own names stay as they are: the application class, `application.properties` and its profile variants, `spring.application.name`, `application/json` and `application/problem+json`. URLs, JSON fields and database objects already say "job application" and don't change. Test method names with camel-case fragments such as `anotherUsersApplication_…` may stay.
+Spring's own names stay as they are: the application class, `application.properties` and its profile variants, `spring.application.name`, `application/json` and `application/problem+json`. URLs, JSON fields and database objects already say "job application" and don't change. Identifiers, test method names included, say "job application" too (`anotherUsersJobApplication_…`, not `anotherUsersApplication_…`).
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Requesting a missing **Job Application** returns 404 with the title "Job application not found". The existing missing-job-application integration test asserts the title.
-- [ ] Requesting another **User**'s **Job Application** returns the same 404 and title.
-- [ ] A case-insensitive whole-word search for "application" or "applications" across the source tree and README finds only Spring's own names and "job application(s)".
-- [ ] The OpenAPI document still loads and its existing docs tests pass.
-- [ ] The full build with tests and code-style checks (`./mvnw verify`) passes.
+- [x] Requesting a missing **Job Application** returns 404 with the title "Job application not found". The existing missing-job-application integration test asserts the title.
+- [x] Requesting another **User**'s **Job Application** returns the same 404 and title.
+- [x] A case-insensitive whole-word search for "application" or "applications" across the source tree and README finds only Spring's own names and "job application(s)".
+- [x] The OpenAPI document still loads and its existing docs tests pass.
+- [x] The full build with tests and code-style checks (`./mvnw verify`) passes.

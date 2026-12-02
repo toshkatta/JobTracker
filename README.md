@@ -10,7 +10,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 
 - **Authentication**: registration and login with BCrypt-hashed passwords, short-lived JWT access tokens and rotating refresh tokens with theft detection (see [Design decisions](#design-decisions))
 - **Job applications**: full CRUD with filtering by status, sorting and pagination
-- **Notes**: notes attached to each application, with an "important" flag
+- **Notes**: notes attached to each job application, with an "important" flag
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
 - **Validation and errors**: Bean Validation with consistent [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` error responses
 - **API documentation**: OpenAPI 3 with an interactive Swagger UI, generated from the code
@@ -122,7 +122,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
 | GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired) |
 | GET | `/job-applications` | List your job applications. Query: `status`, `page`, `size` (max 100), `sort` |
-| POST | `/job-applications` | Create an application |
+| POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
 | PUT | `/job-applications/{id}` | Replace one |
 | DELETE | `/job-applications/{id}` | Delete one (and its notes) |
@@ -168,7 +168,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 
 ## Design decisions
 
-- **Ownership returns 404, not 403.** Asking for another user's application is indistinguishable from asking for one that doesn't exist, so ids can't be probed. Every repository query includes the owner.
+- **Ownership returns 404, not 403.** Asking for another user's job application is indistinguishable from asking for one that doesn't exist, so ids can't be probed. Every repository query includes the owner.
 - **Refresh token rotation with reuse detection.** Refresh tokens are random 256-bit values stored only as SHA-256 hashes. Each is single-use. Presenting an already-used token revokes the whole token family, because it signals theft. Logout revokes the family.
 - **Browsers get the refresh token in a cookie, mobile clients in the body.** A mobile app can keep the refresh token in the platform's secure storage. A browser app has nowhere to keep it that JavaScript can't read, so one injected script could steal a 7-day credential. The `/auth/web/*` endpoints therefore set it in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `Path=/api/auth/web`, and return only the short-lived access token in the body, which the app keeps in memory. Both variants issue tokens through the same `AuthService`; only the transport differs.
 - **No CORS or CSRF configuration.** Browser clients call the API same-origin (through a reverse proxy or dev-server proxy), so no CORS rules are needed, and that is what makes `SameSite=Strict` workable. CSRF protection stays disabled because the cookie is only sent same-site and only to `/api/auth/web/*`, where the most a forged request could do is refresh tokens (whose response it cannot read) or log the user out.

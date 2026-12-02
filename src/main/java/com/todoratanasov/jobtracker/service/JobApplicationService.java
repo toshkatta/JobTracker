@@ -1,8 +1,8 @@
 package com.todoratanasov.jobtracker.service;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
-import com.todoratanasov.jobtracker.error.ApplicationNotFoundException;
 import com.todoratanasov.jobtracker.error.InvalidSortException;
+import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
@@ -81,6 +81,6 @@ public class JobApplicationService {
 
   private JobApplication getJobApplicationOrThrow(UUID ownerId, UUID id) {
     return jobApplicationRepository.findByIdAndOwnerId(id, ownerId)
-        .orElseThrow(() -> new ApplicationNotFoundException(id));
+        .orElseThrow(() -> new JobApplicationNotFoundException(id));
   }
 }

@@ -14,7 +14,9 @@ public record JobApplicationResponse(
     @Schema(description = "Job application id", example = ApiExamples.JOB_APPLICATION_ID) UUID id,
     @Schema(description = "Company you applied to", example = "Acme") String company,
     @Schema(description = "Position title", example = "Backend Developer") String position,
-    @Schema(description = "Where the application currently stands", example = "APPLIED") JobApplicationStatus status,
+    @Schema(
+        description = "Where the job application currently stands", example = "APPLIED"
+    ) JobApplicationStatus status,
     @Schema(description = "Offered or expected salary, optional", example = "5000") Integer salary
 ) {
   public static final Set<String> SORTABLE_FIELDS = Arrays.stream(JobApplicationResponse.class.getRecordComponents())

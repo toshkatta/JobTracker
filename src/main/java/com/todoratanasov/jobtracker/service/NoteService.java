@@ -2,7 +2,7 @@ package com.todoratanasov.jobtracker.service;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
 import com.todoratanasov.jobtracker.entity.Note;
-import com.todoratanasov.jobtracker.error.ApplicationNotFoundException;
+import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
 import com.todoratanasov.jobtracker.error.NoteNotFoundException;
 import com.todoratanasov.jobtracker.model.NoteRequest;
 import com.todoratanasov.jobtracker.model.NoteResponse;
@@ -35,8 +35,8 @@ public class NoteService {
 
   @Transactional
   public NoteResponse create(UUID ownerId, UUID jobApplicationId, NoteRequest request) {
-    var application = getJobApplicationOrThrow(ownerId, jobApplicationId);
-    var note = new Note(application, request.content(), Boolean.TRUE.equals(request.important()));
+    var jobApplication = getJobApplicationOrThrow(ownerId, jobApplicationId);
+    var note = new Note(jobApplication, request.content(), Boolean.TRUE.equals(request.important()));
     return NoteResponse.from(noteRepository.save(note));
   }
 
@@ -50,6 +50,6 @@ public class NoteService {
 
   private JobApplication getJobApplicationOrThrow(UUID ownerId, UUID jobApplicationId) {
     return jobApplicationRepository.findByIdAndOwnerId(jobApplicationId, ownerId)
-        .orElseThrow(() -> new ApplicationNotFoundException(jobApplicationId));
+        .orElseThrow(() -> new JobApplicationNotFoundException(jobApplicationId));
   }
 }

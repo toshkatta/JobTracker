@@ -56,12 +56,12 @@ public class JobApplicationController {
       summary = "List your job applications",
       description = "Paginated. Sortable fields: id, company, position, status, salary."
   )
-  @ApiResponse(responseCode = "200", description = "One page of your applications")
+  @ApiResponse(responseCode = "200", description = "One page of your job applications")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @GetMapping
   public PagedModel<JobApplicationResponse> list(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-      @Parameter(description = "Only return applications with this status") @RequestParam(
+      @Parameter(description = "Only return job applications with this status") @RequestParam(
           required = false
       ) JobApplicationStatus status,
       @ParameterObject @SortDefault(sort = "id") Pageable pageable
@@ -70,7 +70,7 @@ public class JobApplicationController {
   }
 
   @Operation(summary = "Get one of your job applications")
-  @ApiResponse(responseCode = "200", description = "The application")
+  @ApiResponse(responseCode = "200", description = "The job application")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
   @GetMapping("/{id}")
@@ -87,7 +87,7 @@ public class JobApplicationController {
       description = "Created",
       headers = @Header(
           name = HttpHeaders.LOCATION,
-          description = "URL of the new application",
+          description = "URL of the new job application",
           schema = @Schema(type = "string")
       )
   )
@@ -106,7 +106,7 @@ public class JobApplicationController {
   }
 
   @Operation(summary = "Replace one of your job applications", description = "All fields are overwritten.")
-  @ApiResponse(responseCode = "200", description = "The updated application")
+  @ApiResponse(responseCode = "200", description = "The updated job application")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
   @PutMapping("/{id}")

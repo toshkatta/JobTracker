@@ -46,10 +46,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return handleExceptionInternal(ex, problem, headers, status, request);
   }
 
-  @ExceptionHandler(ApplicationNotFoundException.class)
-  public ProblemDetail handleNotFound(ApplicationNotFoundException ex) {
+  @ExceptionHandler(JobApplicationNotFoundException.class)
+  public ProblemDetail handleNotFound(JobApplicationNotFoundException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-    problem.setTitle("Application not found");
+    problem.setTitle("Job application not found");
     return problem;
   }
 

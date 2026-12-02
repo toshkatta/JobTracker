@@ -44,7 +44,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
         @Tag(name = OpenApiConfig.TAG_USERS, description = "The user you are signed in as. Needs a Bearer token."),
         @Tag(
             name = OpenApiConfig.TAG_JOB_APPLICATIONS,
-            description = "Your own applications. Every route needs a Bearer token."
+            description = "Your own job applications. Every route needs a Bearer token."
         ),
         @Tag(name = OpenApiConfig.TAG_NOTES, description = "Notes attached to one of your job applications.")
     }
