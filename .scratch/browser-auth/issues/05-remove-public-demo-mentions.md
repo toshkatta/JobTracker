@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A case-insensitive search for "public demo" across the README and source tree finds nothing.
-- [ ] The README still says the docs are off in `prod` unless `DOCS_ENABLED=true`.
-- [ ] The existing prod-profile test still passes.
+- [x] A case-insensitive search for "public demo" across the README and source tree finds nothing.
+- [x] The README still says the docs are off in `prod` unless `DOCS_ENABLED=true`.
+- [x] The existing prod-profile test still passes.

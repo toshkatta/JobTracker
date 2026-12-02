@@ -186,7 +186,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
 - Security-filter errors (missing or invalid token) return an empty `401` body, not `problem+json`.
 - No roles or companies yet; every account is a regular user.
-- The OpenAPI document and Swagger UI are enabled in the `prod` profile only when `DOCS_ENABLED=true`, which the public demo sets deliberately.
+- The OpenAPI document and Swagger UI are off in the `prod` profile unless `DOCS_ENABLED=true`, which turns both on.
 - The database credentials in `docker-compose.yaml` are local development values and must be replaced in any real deployment.
 
 ## Roadmap
