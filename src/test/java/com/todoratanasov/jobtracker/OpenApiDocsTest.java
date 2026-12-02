@@ -1,5 +1,6 @@
 package com.todoratanasov.jobtracker;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,13 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/job-applications']").exists())
         .andExpect(jsonPath("$.paths['/api/auth/login']").exists())
+        .andExpect(jsonPath("$.paths['/api/auth/web/login'].post.tags[0]").value("Authentication"))
+        .andExpect(jsonPath("$.paths['/api/auth/web/login'].post.responses['200'].headers['Set-Cookie']").exists())
+        .andExpect(
+            jsonPath("$.paths['/api/auth/web/login'].post.responses['200'].content.*.schema.$ref")
+                .value(hasItem("#/components/schemas/WebTokenResponse"))
+        )
+        .andExpect(jsonPath("$.components.schemas.WebTokenResponse.properties.refreshToken").doesNotExist())
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['200']").exists())
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['404']").exists())

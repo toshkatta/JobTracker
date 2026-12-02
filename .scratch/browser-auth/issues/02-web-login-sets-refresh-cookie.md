@@ -6,12 +6,12 @@ Cookie contract: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth/web`, 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Web login with valid credentials returns 200, with an access token, a token type and an expiry in the body, and no refresh token field.
-- [ ] The response sets the `refresh_token` cookie with every attribute above. An integration test checks each attribute.
-- [ ] The returned access token works on a protected endpoint.
-- [ ] Wrong credentials return the same 401 `problem+json` as the existing login, and set no cookie.
-- [ ] A validation failure returns 400 with field errors, as on the existing login.
-- [ ] The endpoint appears in the OpenAPI document under the auth tag, documenting the `Set-Cookie` response header. The OpenAPI docs test checks that the path is present.
-- [ ] The README API overview lists the endpoint. Its Design decisions explain why browsers get the refresh token in an `HttpOnly` cookie while mobile clients get it in the body, and why there is no CORS or CSRF configuration (same-origin, `SameSite=Strict`, cookie scoped to the web auth path).
+- [x] Web login with valid credentials returns 200, with an access token, a token type and an expiry in the body, and no refresh token field.
+- [x] The response sets the `refresh_token` cookie with every attribute above. An integration test checks each attribute.
+- [x] The returned access token works on a protected endpoint.
+- [x] Wrong credentials return the same 401 `problem+json` as the existing login, and set no cookie.
+- [x] A validation failure returns 400 with field errors, as on the existing login.
+- [x] The endpoint appears in the OpenAPI document under the auth tag, documenting the `Set-Cookie` response header. The OpenAPI docs test checks that the path is present.
+- [x] The README API overview lists the endpoint. Its Design decisions explain why browsers get the refresh token in an `HttpOnly` cookie while mobile clients get it in the body, and why there is no CORS or CSRF configuration (same-origin, `SameSite=Strict`, cookie scoped to the web auth path).

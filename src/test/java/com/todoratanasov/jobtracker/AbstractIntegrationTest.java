@@ -30,10 +30,14 @@ abstract class AbstractIntegrationTest {
   protected static final String LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.LOGIN;
   protected static final String REFRESH_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REFRESH;
   protected static final String LOGOUT_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.LOGOUT;
+  protected static final String WEB_LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN;
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.
   record TokenBody(String accessToken, String refreshToken) {
+  }
+
+  record WebTokenBody(String accessToken, String tokenType, long expiresIn) {
   }
 
   record FieldErrorBody(String field, String message) {
@@ -41,6 +45,8 @@ abstract class AbstractIntegrationTest {
 
   record ErrorBody(String title, String detail, List<FieldErrorBody> errors) {
   }
+
+  protected static final String PASSWORD = "Asd-qwe-123";
 
   @ServiceConnection
   static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
@@ -72,17 +78,24 @@ abstract class AbstractIntegrationTest {
     );
   }
 
-  protected TestUser registerAndLogin() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
-    String credentials = """
-        {"email": "%s", "password": "Asd-qwe-123"}"""
-        .formatted(email);
+  protected static String credentials(String email, String password) {
+    return """
+        {"email": "%s", "password": "%s"}""".formatted(email, password);
+  }
 
-    mockMvc.perform(post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials))
+  /** Registers a new user with {@link #PASSWORD} and returns their email. */
+  protected String registerUser() throws Exception {
+    String email = UUID.randomUUID() + "@example.com";
+    mockMvc.perform(post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD)))
         .andExpect(status().isCreated());
+    return email;
+  }
+
+  protected TestUser registerAndLogin() throws Exception {
+    String email = registerUser();
 
     TokenBody token = readBody(
-        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials))
+        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD)))
             .andExpect(status().isOk()),
         TokenBody.class
     );

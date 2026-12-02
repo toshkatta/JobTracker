@@ -115,6 +115,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/login` | Returns an access token and a refresh token |
 | POST | `/auth/refresh` | Exchanges a refresh token for a new pair |
 | POST | `/auth/logout` | Revokes the refresh token's whole family |
+| POST | `/auth/web/login` | Browser login: returns the access token, and sets the refresh token in an `HttpOnly` cookie |
 | GET | `/job-applications` | List your job applications. Query: `status`, `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create an application |
 | GET | `/job-applications/{id}` | Get one |
@@ -164,6 +165,8 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 
 - **Ownership returns 404, not 403.** Asking for another user's application is indistinguishable from asking for one that doesn't exist, so ids can't be probed. Every repository query includes the owner.
 - **Refresh token rotation with reuse detection.** Refresh tokens are random 256-bit values stored only as SHA-256 hashes. Each is single-use. Presenting an already-used token revokes the whole token family, because it signals theft. Logout revokes the family.
+- **Browsers get the refresh token in a cookie, mobile clients in the body.** A mobile app can keep the refresh token in the platform's secure storage. A browser app has nowhere to keep it that JavaScript can't read, so one injected script could steal a 7-day credential. The `/auth/web/*` endpoints therefore set it in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `Path=/api/auth/web`, and return only the short-lived access token in the body, which the app keeps in memory. Both variants issue tokens through the same `AuthService`; only the transport differs.
+- **No CORS or CSRF configuration.** Browser clients call the API same-origin (through a reverse proxy or dev-server proxy), so no CORS rules are needed, and that is what makes `SameSite=Strict` workable. CSRF protection stays disabled because the cookie is only sent same-site and only to `/api/auth/web/*`, where the most a forged request could do is refresh tokens (whose response it cannot read) or log the user out.
 - **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs a BCrypt comparison so response times match.
 - **Stateless access tokens.** Access tokens live 15 minutes and are validated without a database lookup.
 - **UUIDv7 primary keys** are not guessable and, being time-ordered, keep database indexes efficient.

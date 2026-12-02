@@ -21,13 +21,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 public class AuthApiTest extends AbstractIntegrationTest {
 
-  private static final String PASSWORD = "Asd-qwe-123";
-
-  private static String credentials(String email, String password) {
-    return """
-        {"email": "%s", "password": "%s"}""".formatted(email, password);
-  }
-
   private MvcResult refreshAfter(CountDownLatch start, String refreshToken) throws Exception {
     start.await();
     return postRefresh(refreshToken).andReturn();
