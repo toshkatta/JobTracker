@@ -39,6 +39,9 @@ abstract class AbstractIntegrationTest {
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.
+  record UserBody(UUID id, String email) {
+  }
+
   record TokenBody(String accessToken, String refreshToken) {
   }
 
@@ -125,13 +128,27 @@ abstract class AbstractIntegrationTest {
   /** Registers a new user with {@link #PASSWORD} and returns their email. */
   protected String registerUser() throws Exception {
     String email = UUID.randomUUID() + "@example.com";
-    mockMvc.perform(post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD)))
-        .andExpect(status().isCreated());
+    register(email);
     return email;
   }
 
+  /** Registers a user with this email and {@link #PASSWORD}, and returns the registration response. */
+  protected UserBody register(String email) throws Exception {
+    return readBody(
+        mockMvc.perform(
+            post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD))
+        ).andExpect(status().isCreated()),
+        UserBody.class
+    );
+  }
+
   protected TestUser registerAndLogin() throws Exception {
-    String email = registerUser();
+    return registerAndLogin(UUID.randomUUID() + "@example.com");
+  }
+
+  /** Registers a user with this email (as typed) and {@link #PASSWORD}, then logs them in. */
+  protected TestUser registerAndLogin(String email) throws Exception {
+    UserBody user = register(email);
 
     TokenBody token = readBody(
         mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD)))
@@ -139,6 +156,6 @@ abstract class AbstractIntegrationTest {
         TokenBody.class
     );
 
-    return new TestUser(email, token.accessToken(), token.refreshToken());
+    return new TestUser(user.id(), email, token.accessToken(), token.refreshToken());
   }
 }

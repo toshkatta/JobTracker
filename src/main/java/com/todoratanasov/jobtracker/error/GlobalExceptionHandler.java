@@ -76,13 +76,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(InvalidCredentialsException.class)
   public ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
-    problem.setTitle("Authentication failed");
-    return problem;
+    return authenticationFailed(ex.getMessage());
+  }
+
+  @ExceptionHandler(SignedInUserMissingException.class)
+  public ProblemDetail handleSignedInUserMissing(SignedInUserMissingException ex) {
+    // 401, not 404, so the client treats it as a dead session and goes back to the login screen
+    return authenticationFailed(ex.getMessage());
   }
 
   @ExceptionHandler(InvalidRefreshTokenException.class)
   public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
     return ex.toProblem();
+  }
+
+  private static ProblemDetail authenticationFailed(String detail) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail);
+    problem.setTitle("Authentication failed");
+    return problem;
   }
 }

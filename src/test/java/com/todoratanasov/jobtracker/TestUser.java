@@ -1,6 +1,8 @@
 package com.todoratanasov.jobtracker;
 
-public record TestUser(String email, String token, String refreshToken) {
+import java.util.UUID;
+
+public record TestUser(UUID id, String email, String token, String refreshToken) {
   String authorization() {
     return "Bearer " + token;
   }

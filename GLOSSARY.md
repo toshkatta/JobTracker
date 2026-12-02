@@ -42,7 +42,7 @@ _Avoid_: Comment, memo
 
 **User**:
 A person with an account who owns their **Job Applications** and can see no one else's.
-_Avoid_: Account, member, customer
+_Avoid_: Account, member, customer (in code: names, files, variables, comments). Text the user reads, such as API summaries, error messages and the README, may say "account", as in "Create an account".
 
 ### Authentication
 

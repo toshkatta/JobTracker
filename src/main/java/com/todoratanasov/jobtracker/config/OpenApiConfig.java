@@ -41,6 +41,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
     ),
     tags = {
         @Tag(name = OpenApiConfig.TAG_AUTH, description = "Public endpoints for accounts and tokens"),
+        @Tag(name = OpenApiConfig.TAG_USERS, description = "The user you are signed in as. Needs a Bearer token."),
         @Tag(
             name = OpenApiConfig.TAG_JOB_APPLICATIONS,
             description = "Your own applications. Every route needs a Bearer token."
@@ -59,6 +60,7 @@ public class OpenApiConfig {
   public static final String BEARER_AUTH = "bearerAuth";
 
   public static final String TAG_AUTH = "Authentication";
+  public static final String TAG_USERS = "Users";
   public static final String TAG_JOB_APPLICATIONS = "Job applications";
   public static final String TAG_NOTES = "Notes";
 
@@ -74,7 +76,7 @@ public class OpenApiConfig {
   private static final String PROBLEM_SCHEMA_REF = "#/components/schemas/Problem";
   private static final String FIELD_ERROR_SCHEMA_REF = "#/components/schemas/ProblemFieldError";
 
-  private static final List<String> TAG_ORDER = List.of(TAG_AUTH, TAG_JOB_APPLICATIONS, TAG_NOTES);
+  private static final List<String> TAG_ORDER = List.of(TAG_AUTH, TAG_USERS, TAG_JOB_APPLICATIONS, TAG_NOTES);
 
   @Bean
   public OpenApiCustomizer sharedErrorResponses() {

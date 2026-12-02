@@ -37,6 +37,10 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
             jsonPath("$.components.responses.InvalidRefreshCookie.content.*.schema.$ref")
                 .value(hasItem("#/components/schemas/Problem"))
         )
+        .andExpect(jsonPath("$.paths['/api/users/me'].get.tags[0]").value("Users"))
+        .andExpect(
+            jsonPath("$.paths['/api/users/me'].get.responses['401'].$ref").value("#/components/responses/Unauthorized")
+        )
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['200']").exists())
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['404']").exists())
@@ -48,7 +52,8 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   void openApiDocs_listTagsInTheIntendedOrder() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
         .andExpect(jsonPath("$.tags[0].name").value("Authentication"))
-        .andExpect(jsonPath("$.tags[1].name").value("Job applications"))
-        .andExpect(jsonPath("$.tags[2].name").value("Notes"));
+        .andExpect(jsonPath("$.tags[1].name").value("Users"))
+        .andExpect(jsonPath("$.tags[2].name").value("Job applications"))
+        .andExpect(jsonPath("$.tags[3].name").value("Notes"));
   }
 }

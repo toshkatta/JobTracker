@@ -7,8 +7,8 @@ import com.todoratanasov.jobtracker.entity.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record UserResponse(
-    @Schema(description = "Id of the new account", example = ApiExamples.USER_ID) UUID id,
-    @Schema(description = "The registered email, lowercased", example = ApiExamples.EMAIL) String email
+    @Schema(description = "User id", example = ApiExamples.USER_ID) UUID id,
+    @Schema(description = "Email, lowercased", example = ApiExamples.EMAIL) String email
 ) {
 
   public static UserResponse from(User user) {

@@ -6,13 +6,13 @@ The shared user response's field descriptions currently assume registration ("Id
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] With a valid token, the endpoint returns 200 with the caller's id and their lowercased registered email.
-- [ ] Two different **Users** each get only themselves.
-- [ ] Without a token, the endpoint returns 401.
-- [ ] With a tampered token, the endpoint returns 401.
-- [ ] A valid token whose **User** no longer exists gets 401 `problem+json`, not 404. This is implemented but not tested, because no HTTP path can delete a **User** yet and the tests stay black-box.
-- [ ] The user response's field descriptions no longer mention "new" or "registered".
-- [ ] The OpenAPI document has the path under a "Users" tag, placed after Authentication, and references the shared 401 response. The OpenAPI docs tests check the path and the tag order.
-- [ ] The README API overview lists the endpoint.
+- [x] With a valid token, the endpoint returns 200 with the caller's id and their lowercased registered email.
+- [x] Two different **Users** each get only themselves.
+- [x] Without a token, the endpoint returns 401.
+- [x] With a tampered token, the endpoint returns 401.
+- [x] A valid token whose **User** no longer exists gets 401 `problem+json`, not 404. This is implemented but not tested, because no HTTP path can delete a **User** yet and the tests stay black-box.
+- [x] The user response's field descriptions no longer mention "new" or "registered".
+- [x] The OpenAPI document has the path under a "Users" tag, placed after Authentication, and references the shared 401 response. The OpenAPI docs tests check the path and the tag order.
+- [x] The README API overview lists the endpoint.
