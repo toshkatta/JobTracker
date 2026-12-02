@@ -103,6 +103,8 @@ Docker must be running: the integration tests start a throwaway PostgreSQL conta
 
 To run everything CI runs (the tests plus the code-style checks), use `./mvnw verify`. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
 
+A pre-commit hook in `.githooks/` runs both style checks (no tests) before every commit. Enable it once per clone with `git config core.hooksPath .githooks`.
+
 ## API overview
 
 All API routes are under `/api`. Everything except `/auth/*` needs an `Authorization: Bearer <access token>` header. Health checks are public at `/actuator/health`.

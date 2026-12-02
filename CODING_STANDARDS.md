@@ -1,0 +1,56 @@
+# Coding standards
+
+The rules a review checks a diff against. Formatting (Spotless), import and declaration-order rules (Checkstyle), and edits to existing migrations (pre-commit hook) are enforced by tooling, so they are left out here.
+
+**Reporting:** the project owner is new to Java and Spring. Each finding names the rule, quotes the hunk, and gives the *why* in one plain sentence, so the review also teaches.
+
+## Class layout
+
+- **Public methods first, private helpers at the bottom.** Read top to bottom, a class shows its high-level steps before the details (the stepdown rule). Calling a method that is defined further down is normal.
+- **One name, one meaning.** Two methods share a name only when they do the same thing from different inputs (`readBody(ResultActions, …)` / `readBody(MvcResult, …)`). A static and an instance method with the same name, or overloads that do different things, get distinct names (`refreshCookie` / `clearedRefreshCookie` / `buildRefreshCookie`).
+
+## Naming
+
+- **Use the glossary's words.** Domain concepts in code use the terms in `GLOSSARY.md`, and never the words it lists under _Avoid_.
+- **Names say what the value holds.** A `String` holding login JSON is `credentials`, not `body`. When a name could mean an object, a string, or a JSON document, pick the one that rules out the others.
+- **Methods that change state are named as actions.** `revokeFamilyForReuse`, not `reuseDetected`, which reads like a check that returns a boolean.
+
+## Spring layers
+
+Each request flows controller → service → repository. Each layer has one job:
+
+- **Controllers translate HTTP only.** They read the user with `AuthenticatedUser.id(jwt)`, validate the body with `@Valid`, call one service method, and return a response record. They never call a repository and never contain business rules.
+- **Services own the logic and the transaction.** Put `@Transactional` on the public service method the controller calls, and `@Transactional(readOnly = true)` on reads. Spring applies `@Transactional` through a proxy, so on a `private` method, or on a method called from inside the same class, it does nothing.
+- **Dependencies come in through the constructor**, held in `private final` fields. Field `@Autowired` is for test base classes only.
+- **Entities stay inside the service.** Controllers return records from `model/`, built with a static `from(entity)` factory, so changing the database never changes the API by accident.
+- **Every query on user data includes the owner** (`findByIdAndOwnerId`). When the data is missing or belongs to someone else, throw a not-found exception, which becomes a 404 (see README _Design decisions_).
+- **Entities have a `protected` no-argument constructor for JPA**, a public constructor that takes the required fields, and getters. Changes go through methods named for what they mean (`revoke()`, `rename(...)`) rather than generic setters.
+
+## Data and types
+
+- **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@Size`) on request fields and `@Schema` on every field.
+- **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
+- **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
+- **Settings come from configuration** (`@ConfigurationProperties` such as `JwtProperties`), never from literals in main code. Secrets come from environment variables, never from a committed properties file.
+- **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.
+
+## Errors and API docs
+
+- **Errors are exceptions.** A service throws a specific exception (`NoteNotFoundException`), and `GlobalExceptionHandler` turns it into a `ProblemDetail`. Controllers do not build error responses. The one exception today is `InvalidRefreshTokenException.toProblem()`, which the web controller needs in order to attach a cookie.
+- **Every endpoint is documented:** an `@Operation`, and one `@ApiResponse` per status it can return. Shared errors use `ref = OpenApiConfig.…` instead of being redefined.
+
+## Tests
+
+- **Integration tests use the HTTP API as a black box.** They go through MockMvc and the real security chain to a real database, and check what a client sees: status, headers, body. They never call services or repositories to set up or check state when an endpoint can do it.
+- **Test DTOs are separate from production DTOs**, so renaming a JSON field breaks a test.
+- **Expected values are literals that come from the spec**, never production constants imported into the test: a wrong constant would then pass its own test. Values that depend on configuration (token lifetimes) are pinned in `src/test/resources/application-test.properties`, so a production config change can't break unrelated tests.
+- **Every assertion traces to a requirement**, from the ticket, the spec, or a pattern the sibling tests already follow. An assertion no other test makes, with no requirement behind it, is noise that breaks on harmless changes.
+- **Compare with an existing behaviour when the requirement is "the same as".** If the ticket says "the same 401 as refresh", assert that the two responses are equal, rather than spelling out the title.
+- **Each new behaviour has a test that fails without the change.**
+- **Test names read as sentences:** `subject_behaviour[_andMore]`, such as `delete_deletesOnlyTheRequestedNote`.
+- **Shared helpers live in `AbstractIntegrationTest`**, and their parameters are domain values (`email`, `password`), not pre-built JSON strings.
+- **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`.
+
+## Comments
+
+- **Comments explain why, not what:** the reason for a non-obvious choice, a constraint, a gotcha. If a comment restates the code, rename something instead.

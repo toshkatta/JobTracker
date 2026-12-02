@@ -34,10 +34,8 @@ abstract class AbstractIntegrationTest {
   protected static final String REFRESH_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REFRESH;
   protected static final String LOGOUT_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.LOGOUT;
   protected static final String WEB_LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN;
-  protected static final String WEB_REFRESH_URL =
-      ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.REFRESH;
-  protected static final String WEB_LOGOUT_URL =
-      ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGOUT;
+  protected static final String WEB_REFRESH_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.REFRESH;
+  protected static final String WEB_LOGOUT_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGOUT;
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.

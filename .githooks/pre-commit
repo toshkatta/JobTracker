@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Fast pre-commit gate, no tests. Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+# Flyway migrations already applied to a database must never change: add a new V<n>__ file instead.
+changed_migrations=$(git diff --cached --name-only --diff-filter=MDR -- src/main/resources/db/migration)
+if [[ -n "$changed_migrations" ]]; then
+  echo "pre-commit: existing Flyway migrations were modified, renamed or deleted:" >&2
+  echo "$changed_migrations" >&2
+  echo "Add a new migration file instead (V<next>__<what_it_does>.sql)." >&2
+  exit 1
+fi
+
+# Formatting (Spotless) and structure (Checkstyle).
+if ! ./mvnw -q --no-transfer-progress spotless:check checkstyle:check; then
+  echo >&2
+  echo "pre-commit: style checks failed. Run ./mvnw spotless:apply for formatting, fix checkstyle errors by hand." >&2
+  exit 1
+fi
