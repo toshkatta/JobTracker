@@ -10,5 +10,5 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
   List<Note> findByJobApplicationIdOrderByTimestampsCreatedAtAsc(UUID jobApplicationId);
 
-  Optional<Note> findByIdAndJobApplicationId(UUID id, UUID jobApplicationId);
+  Optional<Note> findByIdAndJobApplicationIdAndJobApplicationOwnerId(UUID id, UUID jobApplicationId, UUID ownerId);
 }

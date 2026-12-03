@@ -1,7 +1,6 @@
 package com.todoratanasov.jobtracker.service;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
-import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
@@ -20,15 +19,18 @@ public class JobApplicationService {
   private final JobApplicationRepository jobApplicationRepository;
   private final UserRepository userRepository;
   private final JobApplicationListQuery listQuery;
+  private final OwnedLookup ownedLookup;
 
   public JobApplicationService(
       JobApplicationRepository jobApplicationRepository,
       UserRepository userRepository,
-      JobApplicationListQuery listQuery
+      JobApplicationListQuery listQuery,
+      OwnedLookup ownedLookup
   ) {
     this.jobApplicationRepository = jobApplicationRepository;
     this.userRepository = userRepository;
     this.listQuery = listQuery;
+    this.ownedLookup = ownedLookup;
   }
 
   @Transactional(readOnly = true)
@@ -38,7 +40,7 @@ public class JobApplicationService {
 
   @Transactional(readOnly = true)
   public JobApplicationResponse getById(UUID ownerId, UUID id) {
-    return JobApplicationResponse.from(getJobApplicationOrThrow(ownerId, id));
+    return JobApplicationResponse.from(ownedLookup.jobApplication(ownerId, id));
   }
 
   @Transactional
@@ -58,7 +60,7 @@ public class JobApplicationService {
 
   @Transactional
   public JobApplicationResponse replace(UUID ownerId, UUID id, JobApplicationRequest request) {
-    var entity = getJobApplicationOrThrow(ownerId, id);
+    var entity = ownedLookup.jobApplication(ownerId, id);
     entity.replace(
         request.company(),
         request.position(),
@@ -71,11 +73,6 @@ public class JobApplicationService {
 
   @Transactional
   public void delete(UUID ownerId, UUID id) {
-    jobApplicationRepository.delete(getJobApplicationOrThrow(ownerId, id));
-  }
-
-  private JobApplication getJobApplicationOrThrow(UUID ownerId, UUID id) {
-    return jobApplicationRepository.findByIdAndOwnerId(id, ownerId)
-        .orElseThrow(() -> new JobApplicationNotFoundException(id));
+    jobApplicationRepository.delete(ownedLookup.jobApplication(ownerId, id));
   }
 }
