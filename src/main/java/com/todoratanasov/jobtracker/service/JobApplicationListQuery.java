@@ -1,0 +1,54 @@
+package com.todoratanasov.jobtracker.service;
+
+import com.todoratanasov.jobtracker.entity.JobApplication;
+import com.todoratanasov.jobtracker.error.InvalidSortException;
+import com.todoratanasov.jobtracker.model.JobApplicationStatus;
+import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
+import java.util.Set;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Component;
+
+/**
+ * One page of a user's job applications: which fields it can be sorted by, the default order, and the tiebreaker
+ * that keeps pages stable. Callers pass the client's Pageable as it arrived.
+ */
+@Component
+public class JobApplicationListQuery {
+
+  /** The fields a client can sort by. A compile-time constant, so the API docs can quote it. */
+  public static final String SORTABLE_FIELDS = "id, company, position, status, salary, appliedOn, createdAt, updatedAt";
+
+  private static final Set<String> SORTABLE = Set.of(SORTABLE_FIELDS.split(", "));
+  private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "appliedOn");
+  private static final Sort TIEBREAKER = Sort.by(Sort.Direction.DESC, "id");
+
+  private final JobApplicationRepository repository;
+
+  public JobApplicationListQuery(JobApplicationRepository repository) {
+    this.repository = repository;
+  }
+
+  /** Throws InvalidSortException, before touching the database, when a sort field is not sortable. */
+  public Page<JobApplication> findAll(UUID ownerId, @Nullable JobApplicationStatus status, Pageable pageable) {
+    Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort(pageable.getSort()));
+    return (status == null)
+        ? repository.findByOwnerId(ownerId, sorted)
+        : repository.findByOwnerIdAndStatus(ownerId, status, sorted);
+  }
+
+  private static Sort sort(Sort requested) {
+    requested.forEach(order -> {
+      if (!SORTABLE.contains(order.getProperty())) {
+        throw new InvalidSortException(order.getProperty());
+      }
+    });
+
+    Sort sort = requested.isUnsorted() ? DEFAULT_SORT : requested;
+    return (sort.getOrderFor("id") == null) ? sort.and(TIEBREAKER) : sort;
+  }
+}

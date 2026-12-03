@@ -4,12 +4,8 @@ import com.todoratanasov.jobtracker.entity.JobApplication;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.lang.reflect.RecordComponent;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public record JobApplicationResponse(
     @Schema(description = "Job application id", example = ApiExamples.JOB_APPLICATION_ID) UUID id,
@@ -33,10 +29,6 @@ public record JobApplicationResponse(
         example = ApiExamples.TIMESTAMP
     ) Instant updatedAt
 ) {
-  public static final Set<String> SORTABLE_FIELDS = Arrays.stream(JobApplicationResponse.class.getRecordComponents())
-      .map(RecordComponent::getName)
-      .collect(Collectors.toUnmodifiableSet());
-
   public static JobApplicationResponse from(JobApplication entity) {
     return new JobApplicationResponse(
         entity.getId(),

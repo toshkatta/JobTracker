@@ -5,6 +5,7 @@ import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.security.AuthenticatedUser;
+import com.todoratanasov.jobtracker.service.JobApplicationListQuery;
 import com.todoratanasov.jobtracker.service.JobApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -17,9 +18,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
-import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,8 +51,8 @@ public class JobApplicationController {
 
   @Operation(
       summary = "List your job applications",
-      description = "Paginated. Sortable fields: id, company, position, status, salary, appliedOn, createdAt, updatedAt. "
-          + "Newest appliedOn first by default."
+      description = "Paginated. Sortable fields: " + JobApplicationListQuery.SORTABLE_FIELDS + ". "
+          + "Newest appliedOn first by default. Ties are broken by newest id."
   )
   @ApiResponse(responseCode = "200", description = "One page of your job applications")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
@@ -63,12 +62,7 @@ public class JobApplicationController {
       @Parameter(description = "Only return job applications with this status") @RequestParam(
           required = false
       ) JobApplicationStatus status,
-      @ParameterObject @SortDefault.SortDefaults(
-        {
-            @SortDefault(sort = "appliedOn", direction = Sort.Direction.DESC),
-            @SortDefault(sort = "id", direction = Sort.Direction.DESC)
-        }
-      ) Pageable pageable
+      @ParameterObject Pageable pageable
   ) {
     return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), status, pageable));
   }

@@ -133,7 +133,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | PUT | `/job-applications/{id}/notes/{noteId}` | Edit a note (replaces content and flag) |
 | DELETE | `/job-applications/{id}/notes/{noteId}` | Delete a note |
 
-Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`, `createdAt`, `updatedAt`; the default is newest `appliedOn` first. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
+Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`, `createdAt`, `updatedAt`; the default is newest `appliedOn` first, and ties are always broken by newest `id`. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
 
 Validation failures return `400` with the failing fields:
 
@@ -178,7 +178,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs a BCrypt comparison so response times match.
 - **Stateless access tokens.** Access tokens live 15 minutes and are validated without a database lookup.
 - **UUIDv7 primary keys** are not guessable and, being time-ordered, keep database indexes efficient.
-- **Sorting is whitelisted** to the fields of the response DTO, so clients can't sort by arbitrary entity fields.
+- **Sorting is whitelisted** to an explicit list of fields, so clients can't sort by arbitrary entity fields, and a new response field isn't sortable until someone adds it.
 - **Flyway owns the schema.** Hibernate only validates it (`ddl-auto=validate`).
 - **Tests treat the API as a black box.** Integration tests send real requests through the full security filter chain to a real database. Test DTOs are deliberately separate from the production ones, so renaming a JSON field breaks a test.
 - **Error responses are documented once.** Shared `problem+json` schemas and responses live in the OpenAPI config and are referenced from every endpoint, so the docs stay consistent.

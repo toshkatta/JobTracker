@@ -1,7 +1,6 @@
 package com.todoratanasov.jobtracker.service;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
-import com.todoratanasov.jobtracker.error.InvalidSortException;
 import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
@@ -20,25 +19,21 @@ public class JobApplicationService {
 
   private final JobApplicationRepository jobApplicationRepository;
   private final UserRepository userRepository;
+  private final JobApplicationListQuery listQuery;
 
-  public JobApplicationService(JobApplicationRepository jobApplicationRepository, UserRepository userRepository) {
+  public JobApplicationService(
+      JobApplicationRepository jobApplicationRepository,
+      UserRepository userRepository,
+      JobApplicationListQuery listQuery
+  ) {
     this.jobApplicationRepository = jobApplicationRepository;
     this.userRepository = userRepository;
+    this.listQuery = listQuery;
   }
 
   @Transactional(readOnly = true)
   public Page<JobApplicationResponse> findAll(UUID ownerId, @Nullable JobApplicationStatus status, Pageable pageable) {
-    pageable.getSort().forEach(order -> {
-      if (!JobApplicationResponse.SORTABLE_FIELDS.contains(order.getProperty())) {
-        throw new InvalidSortException(order.getProperty());
-      }
-    });
-
-    Page<JobApplication> page = (status == null)
-        ? jobApplicationRepository.findByOwnerId(ownerId, pageable)
-        : jobApplicationRepository.findByOwnerIdAndStatus(ownerId, status, pageable);
-
-    return page.map(JobApplicationResponse::from);
+    return listQuery.findAll(ownerId, status, pageable).map(JobApplicationResponse::from);
   }
 
   @Transactional(readOnly = true)

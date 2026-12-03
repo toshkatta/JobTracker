@@ -253,6 +253,24 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(listJobApplications(user, "?sort=createdAt,asc").content()).containsExactly(first, second);
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = { "id", "company", "position", "status", "salary", "appliedOn", "createdAt", "updatedAt" })
+  void list_canBeSortedByEveryDocumentedField(String field) throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody created = jobApplications.create(user, "Lidl");
+
+    assertThat(listJobApplications(user, "?sort=" + field + ",asc").content()).containsExactly(created);
+  }
+
+  @Test
+  void list_sortedByAFieldWithTies_breaksThemByNewestIdFirst() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody first = jobApplications.create(user, "Lidl", "APPLIED");
+    JobApplicationBody second = jobApplications.create(user, "Metro", "APPLIED");
+
+    assertThat(listJobApplications(user, "?sort=status,asc").content()).containsExactly(second, first);
+  }
+
   @Test
   void replace_changesTheAppliedOn() throws Exception {
     TestUser user = registerAndLogin();
