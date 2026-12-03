@@ -31,6 +31,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@Size`) on request fields and `@Schema` on every field.
 - **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
+- **Stored `Instant`s hold microseconds**, the precision Postgres keeps, so a response built from the entity matches a later read. Checkstyle covers `Instant.now()` in entities. An `Instant` taken from a request is truncated in the entity too, and a test sends nanoseconds and checks that the create response and a later GET agree.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
 - **Settings come from configuration** (`@ConfigurationProperties` such as `JwtProperties`), never from literals in main code. Secrets come from environment variables, never from a committed properties file.
 - **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.
@@ -39,6 +40,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Errors are exceptions.** A service throws a specific exception (`NoteNotFoundException`), and `GlobalExceptionHandler` turns it into a `ProblemDetail`. Controllers do not build error responses. The one exception today is `InvalidRefreshTokenException.toProblem()`, which the web controller needs in order to attach a cookie.
 - **Every endpoint is documented:** an `@Operation`, and one `@ApiResponse` per status it can return. Shared errors use `ref = OpenApiConfig.…` instead of being redefined.
+- **Schema examples reuse `ApiExamples`.** A field's `example` uses the existing constant for that kind of value (`TIMESTAMP` for any UTC instant, the matching id constant). Add a constant only for a value of a different shape.
 
 ## Tests
 
@@ -51,6 +53,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Each new behaviour has a test that fails without the change.**
 - **Test names read as sentences:** `subject_behaviour[_andMore]`, such as `delete_deletesOnlyTheRequestedNote`.
 - **Shared helpers live in `AbstractIntegrationTest`**, and their parameters are domain values (`email`, `password`), not pre-built JSON strings.
+- **`JobApplicationClient` fixes position `"Dev"` and salary `5000`**, so tests may expect those values without setting them.
 - **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`.
 
 ## Comments
