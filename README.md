@@ -12,8 +12,8 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 - **Job applications**: full CRUD with filtering by status, sorting and pagination
 - **Notes**: notes attached to each job application, with an "important" flag
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
-- **Validation and errors**: Bean Validation with consistent [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` error responses
-- **API documentation**: OpenAPI 3 with an interactive Swagger UI, generated from the code
+- **Validation and errors**: Bean Validation, and every error (including 401) as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response
+- **API documentation**: OpenAPI 3 with an interactive Swagger UI, generated from the code and checked against every response the integration tests receive
 - **Database migrations** with Flyway, UUIDv7 primary keys
 - **Tests**: unit tests plus integration tests against a real PostgreSQL started by Testcontainers
 - **Delivery**: GitHub Actions CI, Dependabot updates, and a multi-stage Docker image that runs as a non-root user
@@ -23,11 +23,11 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 | Area | Technology |
 |---|---|
 | Language | Java 25 |
-| Framework | Spring Boot 4.1 (Web MVC, Data JPA, Validation, Security) |
+| Framework | Spring Boot 4.2 (Web MVC, Data JPA, Validation, Security) |
 | Database | PostgreSQL 18, Hibernate, Flyway |
 | Auth | Spring Security OAuth2 resource server (JWT, HS256) |
 | API docs | springdoc-openapi (OpenAPI 3, Swagger UI) |
-| Tests | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo |
+| Tests | JUnit 6, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo, json-schema-validator |
 | Build | Maven (wrapper included) |
 | Code style | Spotless (formatting) and Checkstyle (structure), configured in `config/` |
 | CI and containers | GitHub Actions, Dependabot, Docker and Docker Compose |
@@ -70,7 +70,7 @@ Flyway creates the schema automatically on startup. The credentials in `docker-c
 
 ### API documentation
 
-Once it's running, interactive API documentation is at http://localhost:8081/swagger-ui.html (the raw OpenAPI document is at `/docs`). Log in via `POST /api/auth/login`, then press **Authorize** and paste the access token.
+Once it's running, interactive API documentation is at http://localhost:8081/swagger-ui.html (the raw OpenAPI document is at `/docs`, and as YAML at `/docs.yaml`). Clients can generate their types from it: every field a response always carries is marked required. Log in via `POST /api/auth/login`, then press **Authorize** and paste the access token.
 
 ### Try it
 
@@ -98,20 +98,24 @@ curl "http://localhost:8081/api/job-applications?status=APPLIED&sort=salary,desc
 ### Run the tests
 
 ```bash
-./mvnw test
+./mvnw test                         # the tests
+./mvnw test -Dtest=UserApiTest      # one test class
+./mvnw verify                       # everything CI runs: tests, code-style checks, coverage report
 ```
 
-Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. `./mvnw verify` writes a coverage report to `target/site/jacoco/index.html`. To reuse the test database container between runs (about 10 seconds faster per run), add `testcontainers.reuse.enable=true` to `~/.testcontainers.properties`; each run still starts from an empty schema. Remove the container with `docker rm -f $(docker ps -q --filter label=jobtracker.checkout)`.
+Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. `verify` writes a coverage report to `target/site/jacoco/index.html`. Locally it formats the code first instead of failing on formatting; CI (where `CI` is set) fails instead. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
 
-To run everything CI runs (the tests plus the code-style checks), use `./mvnw verify`. Locally it formats the code first instead of failing on formatting; CI (where `CI` is set) fails instead. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
+To reuse the test database container between runs (about 10 seconds faster per run), add `testcontainers.reuse.enable=true` to `~/.testcontainers.properties`; each run still starts from an empty schema. Remove the container with `docker rm -f $(docker ps -q --filter label=jobtracker.checkout)`.
 
 A pre-commit hook in `.githooks/` runs both style checks (no tests) before every commit. Enable it once per clone with `git config core.hooksPath .githooks`.
 
 ## API overview
 
-All API routes are under `/api`. Everything except `/auth/*` needs an `Authorization: Bearer <access token>` header. Outside `/api`, the API docs (`/docs` and everything under it, and `/docs.yaml`), Swagger UI (`/swagger-ui.html` and everything under `/swagger-ui/`) and health checks (`/actuator/health` and everything under it) are public too. Public routes ignore an `Authorization` header, so a stale access token sent along to `/auth/refresh` or `/auth/web/refresh` doesn't fail the refresh.
+All API routes are under `/api`.
 
-Request and response bodies are JSON only: another `Content-Type` gets `415`, and on a route that returns a body, an `Accept` header that rules out JSON gets `406`.
+- **Authentication:** everything except `/auth/*` needs an `Authorization: Bearer <access token>` header. Outside `/api`, the API docs (`/docs`, `/docs.yaml`), Swagger UI (`/swagger-ui.html`, `/swagger-ui/*`) and health checks (`/actuator/health`) are public too.
+- **Public routes ignore the `Authorization` header**, so a stale access token sent along to `/auth/refresh` or `/auth/web/refresh` doesn't fail the refresh.
+- **JSON only:** request and response bodies are JSON. Another `Content-Type` gets `415`, and on a route that returns a body, an `Accept` header that rules out JSON gets `406`.
 
 The table below is a summary. Swagger UI documents every request, response and error in full.
 
@@ -124,7 +128,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/login` | Browser login: returns the access token, and sets the refresh token in an `HttpOnly` cookie |
 | POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
-| GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired) |
+| GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired, or its user no longer exists) |
 | GET | `/job-applications` | List your job applications. Query: `status`, `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
@@ -137,7 +141,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 
 Sortable fields: `id`, `company`, `position`, `status`, `salary`, `appliedOn`, `createdAt`, `updatedAt`; the default is newest `appliedOn` first, and ties are always broken by newest `id`. Statuses: `APPLIED`, `INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`.
 
-Validation failures return `400` with the failing fields:
+Every error is `application/problem+json` with `title`, `status` and `detail`. A missing, invalid or expired access token gets `401` titled `Authentication failed`, with a `WWW-Authenticate` challenge. Validation failures return `400` and list the failing fields:
 
 ```json
 {
@@ -159,13 +163,15 @@ src/main/java/com/todoratanasov/jobtracker
 ├── entity        JPA entities
 ├── model         request/response DTOs (annotated for the API docs)
 ├── error         exceptions and the global exception handler
-└── security      helpers for the authenticated user
+└── security      the authenticated user, and the 401 for a rejected access token
 src/main/resources/db/migration    Flyway migrations
 src/test                           unit and integration tests
 config/                            shared code-style configuration (formatter, Checkstyle)
 .github/                           CI workflow and Dependabot configuration
 Dockerfile                         multi-stage build of the API image
 docker-compose.yaml                PostgreSQL, and the API under the "app" profile
+.scratch/                          feature specs and tickets, one folder per feature
+docs/agents/                       notes for coding agents (testing, issue tracker, glossary use)
 ```
 
 Layered architecture: controllers handle HTTP only, services hold the rules, repositories talk to the database. Entities never leave the service layer; the API returns DTO records.
@@ -182,7 +188,8 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Sorting is whitelisted** to an explicit list of fields, so clients can't sort by arbitrary entity fields, and a new response field isn't sortable until someone adds it.
 - **Flyway owns the schema.** Hibernate only validates it (`ddl-auto=validate`).
 - **Tests treat the API as a black box.** Integration tests send real requests through the full security filter chain to a real database. Test DTOs are deliberately separate from the production ones, so renaming a JSON field breaks a test.
-- **Error responses are documented once.** Shared `problem+json` schemas and responses live in the OpenAPI config and are referenced from every endpoint, so the docs stay consistent.
+- **The API docs are checked against the server.** Every response an integration test receives is validated against the OpenAPI document: an undocumented status, a body the schema rejects, or a field the schema doesn't list fails the test. Clients generate their types from the docs, so the docs must say exactly what the server sends.
+- **Error responses are documented once.** Shared `problem+json` schemas and responses live in the OpenAPI config and are referenced from every endpoint. Errors Spring adds by an operation's shape (the `415` on any request body, the `406` on any response body) are added to the docs the same way, so a new endpoint can't forget them.
 - **A small, layered container image.** A multi-stage build keeps the compiler and Maven out of the final image, the Spring Boot jar is split into layers so code changes rebuild only the small top layer, and the app runs as a non-root user. No secrets are baked in; the JWT secret is passed at runtime.
 - **Profiles.** `prod` is a profile, not a separate build: the same image runs everywhere and behavior is switched with environment variables.
 
