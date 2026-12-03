@@ -101,7 +101,7 @@ curl "http://localhost:8081/api/job-applications?status=APPLIED&sort=salary,desc
 ./mvnw test
 ```
 
-Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. A coverage report is written to `target/site/jacoco/index.html`.
+Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. `./mvnw verify` writes a coverage report to `target/site/jacoco/index.html`. To reuse the test database container between runs (about 10 seconds faster per run), add `testcontainers.reuse.enable=true` to `~/.testcontainers.properties`; each run still starts from an empty schema. Remove the container with `docker rm -f $(docker ps -q --filter label=jobtracker.checkout)`.
 
 To run everything CI runs (the tests plus the code-style checks), use `./mvnw verify`. Locally it formats the code first instead of failing on formatting; CI (where `CI` is set) fails instead. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
 

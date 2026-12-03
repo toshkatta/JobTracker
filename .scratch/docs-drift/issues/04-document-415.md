@@ -2,7 +2,7 @@
 
 **What to build:** Every operation with a request body answers 415 when the `Content-Type` isn't one it reads. The API docs don't list that status anywhere, so a generated client has no type for it.
 
-Probed on 2026-12-03 (`docs/agents/probing.md`): `POST /api/auth/login` and `POST`/`PUT /api/job-applications…` with `Content-Type: text/plain`, or with none, all return:
+Probed on 2026-12-03 (`docs/agents/testing.md`): `POST /api/auth/login` and `POST`/`PUT /api/job-applications…` with `Content-Type: text/plain`, or with none, all return:
 
 - Status 415, `application/problem+json`: `{"title": "Unsupported Media Type", "status": 415, "detail": "Content-Type 'text/plain;charset=UTF-8' is not supported."}`
 - An `Accept` header listing what the route reads: `application/json, application/yaml, application/*+json`.

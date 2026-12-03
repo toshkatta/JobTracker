@@ -12,6 +12,6 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 Single-context: one root `GLOSSARY.md`. There is no `docs/adr/` yet: decisions live in the README's "Design decisions" section and in the specs under `.scratch/`. See `docs/agents/domain.md`.
 
-### Probing
+### Testing
 
-Probing what the server really sends (a header, status or body shape) before writing it down: `docs/agents/probing.md`.
+Running tests in the fast loop, and probing what the server really sends (a header, status or body shape) before writing it down: `docs/agents/testing.md`.

@@ -28,7 +28,12 @@ import tools.jackson.databind.json.JsonMapper;
 // A failing test would otherwise print every request and response, /docs included; add andDo(print()) to one test
 // when you need them.
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-@Import(ResponseMatchesDocs.Config.class)
+@Import(
+  {
+    ResponseMatchesDocs.Config.class,
+    CleanDatabaseFirst.class
+  }
+)
 abstract class AbstractIntegrationTest {
 
   protected static final String REGISTER_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REGISTER;
@@ -59,8 +64,13 @@ abstract class AbstractIntegrationTest {
   protected static final String PASSWORD = "Asd-qwe-123";
   protected static final String REFRESH_COOKIE = "refresh_token";
 
+  // Reused across runs where ~/.testcontainers.properties sets testcontainers.reuse.enable=true, which saves ~10 s
+  // of container start per run; elsewhere (CI) a fresh container as before. The label gives each checkout its own
+  // container, and CleanDatabaseFirst gives every run an empty schema.
   @ServiceConnection
-  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18")
+      .withReuse(true)
+      .withLabel("jobtracker.checkout", System.getProperty("user.dir"));
 
   static {
     postgres.start();

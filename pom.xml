@@ -184,7 +184,8 @@
                     </execution>
                     <execution>
                         <id>report</id>
-                        <phase>test</phase>
+                        <!-- verify, not test, so a single-class ./mvnw test run doesn't spend ~5 s on the report -->
+                        <phase>verify</phase>
                         <goals><goal>report</goal></goals>
                     </execution>
                 </executions>

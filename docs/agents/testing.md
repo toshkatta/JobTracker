@@ -1,3 +1,17 @@
+# Running tests
+
+## The fast loop
+
+Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring context), so batch the classes you need into one run:
+
+```bash
+./mvnw test -Dtest='UserApiTest,OpenApiDocsTest' -Djacoco.skip=true
+```
+
+- `-Djacoco.skip=true` drops the coverage agent (~4 s). The coverage report is only written by `verify`.
+- The test database container is reused between runs when `~/.testcontainers.properties` has `testcontainers.reuse.enable=true` (~10 s saved). Each run still starts from an empty schema.
+- Run `./mvnw verify` once, when the change is finished, not after every step.
+
 # Probing what the server really sends
 
 Before writing a framework behaviour into a ticket, a spec or the API docs (a header, a status, a body shape), see it in a real response. Framework defaults change between versions: Spring Security 7's Bearer challenge carries a `resource_metadata` parameter that older versions didn't send.
@@ -14,7 +28,7 @@ Before writing a framework behaviour into a ticket, a spec or the API docs (a he
 2. Run it alone, with the style checks and the docs check off:
 
    ```bash
-   ./mvnw test -Dtest=ProbeTest -Dcheckstyle.skip -Dspotless.check.skip -Ddocs.check=false
+   ./mvnw test -Dtest=ProbeTest -Dcheckstyle.skip -Dspotless.check.skip -Ddocs.check=false -Djacoco.skip=true
    ```
 
    - Checkstyle runs in the `validate` phase, so an unused import in a probe otherwise stops the build.
