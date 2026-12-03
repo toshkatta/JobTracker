@@ -103,7 +103,7 @@ curl "http://localhost:8081/api/job-applications?status=APPLIED&sort=salary,desc
 
 Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. A coverage report is written to `target/site/jacoco/index.html`.
 
-To run everything CI runs (the tests plus the code-style checks), use `./mvnw verify`. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
+To run everything CI runs (the tests plus the code-style checks), use `./mvnw verify`. Locally it formats the code first instead of failing on formatting; CI (where `CI` is set) fails instead. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
 
 A pre-commit hook in `.githooks/` runs both style checks (no tests) before every commit. Enable it once per clone with `git config core.hooksPath .githooks`.
 

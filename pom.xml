@@ -13,6 +13,9 @@
     <version>0.0.1-SNAPSHOT</version>
     <properties>
         <java.version>25</java.version>
+        <!-- CI checks formatting; the local-format profile below fixes it instead. -->
+        <spotless.check.phase>validate</spotless.check.phase>
+        <spotless.apply.phase>none</spotless.apply.phase>
     </properties>
     <dependencies>
         <dependency>
@@ -118,9 +121,16 @@
                     <execution>
                         <id>spotless</id>
                         <!-- validate, not verify: style errors fail in seconds, before the test suite runs. -->
-                        <phase>validate</phase>
+                        <phase>${spotless.check.phase}</phase>
                         <goals>
                             <goal>check</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>spotless-apply</id>
+                        <phase>${spotless.apply.phase}</phase>
+                        <goals>
+                            <goal>apply</goal>
                         </goals>
                     </execution>
                 </executions>
@@ -195,5 +205,22 @@
           </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Local builds (no CI variable) format the code instead of failing on it.
+             CI sets CI=true, and the pre-commit hook runs spotless:check directly, so both still enforce it. -->
+        <profile>
+            <id>local-format</id>
+            <activation>
+                <property>
+                    <name>!env.CI</name>
+                </property>
+            </activation>
+            <properties>
+                <spotless.check.phase>none</spotless.check.phase>
+                <spotless.apply.phase>validate</spotless.apply.phase>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>
