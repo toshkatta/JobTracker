@@ -27,7 +27,7 @@ public class NoteService {
   @Transactional(readOnly = true)
   public List<NoteResponse> findAll(UUID ownerId, UUID jobApplicationId) {
     getJobApplicationOrThrow(ownerId, jobApplicationId);
-    return noteRepository.findByJobApplicationIdOrderByCreatedAtAsc((jobApplicationId)).stream()
+    return noteRepository.findByJobApplicationIdOrderByTimestampsCreatedAtAsc(jobApplicationId).stream()
         .map(NoteResponse::from)
         .toList();
   }

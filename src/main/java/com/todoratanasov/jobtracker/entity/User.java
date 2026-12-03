@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -34,7 +33,7 @@ public class User {
   public User(String email, String passwordHash) {
     this.email = email;
     this.passwordHash = passwordHash;
-    this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    this.createdAt = StoredInstant.now();
   }
 
   public UUID getId() {

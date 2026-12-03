@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.entity;
 
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,7 +13,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -40,11 +40,8 @@ public class JobApplication {
   @Column(nullable = false)
   private Instant appliedOn;
 
-  @Column(nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(nullable = false)
-  private Instant updatedAt;
+  @Embedded
+  private Timestamps timestamps;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, updatable = false)
@@ -63,13 +60,12 @@ public class JobApplication {
   ) {
     this.owner = owner;
     assignFields(company, position, status, salary, appliedOn);
-    this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
-    this.updatedAt = createdAt;
+    this.timestamps = Timestamps.start();
   }
 
   public void replace(String company, String position, JobApplicationStatus status, Integer salary, Instant appliedOn) {
     assignFields(company, position, status, salary, appliedOn);
-    this.updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    timestamps.touch();
   }
 
   public UUID getId() {
@@ -97,11 +93,11 @@ public class JobApplication {
   }
 
   public Instant getCreatedAt() {
-    return createdAt;
+    return timestamps.getCreatedAt();
   }
 
   public Instant getUpdatedAt() {
-    return updatedAt;
+    return timestamps.getUpdatedAt();
   }
 
   // Private, so the constructor never calls a method that a subclass (such as a Hibernate proxy) could override.
@@ -116,7 +112,6 @@ public class JobApplication {
     this.position = position;
     this.status = status;
     this.salary = salary;
-    // Postgres keeps microseconds, so finer input would differ between this response and a later read.
-    this.appliedOn = appliedOn.truncatedTo(ChronoUnit.MICROS);
+    this.appliedOn = StoredInstant.of(appliedOn);
   }
 }

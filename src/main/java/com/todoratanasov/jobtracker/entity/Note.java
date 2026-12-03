@@ -1,6 +1,7 @@
 package com.todoratanasov.jobtracker.entity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -9,7 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -32,11 +32,8 @@ public class Note {
   @Column(nullable = false)
   private boolean important;
 
-  @Column(nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(nullable = false)
-  private Instant updatedAt;
+  @Embedded
+  private Timestamps timestamps;
 
   protected Note() {
   }
@@ -45,14 +42,13 @@ public class Note {
     this.jobApplication = jobApplication;
     this.content = content;
     this.important = important;
-    this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
-    this.updatedAt = createdAt;
+    this.timestamps = Timestamps.start();
   }
 
   public void edit(String content, boolean important) {
     this.content = content;
     this.important = important;
-    this.updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    timestamps.touch();
   }
 
   public UUID getId() {
@@ -72,10 +68,10 @@ public class Note {
   }
 
   public Instant getCreatedAt() {
-    return createdAt;
+    return timestamps.getCreatedAt();
   }
 
   public Instant getUpdatedAt() {
-    return updatedAt;
+    return timestamps.getUpdatedAt();
   }
 }

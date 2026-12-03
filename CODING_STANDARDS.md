@@ -31,7 +31,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@Size`) on request fields and `@Schema` on every field.
 - **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
-- **Stored `Instant`s hold microseconds**, the precision Postgres keeps, so a response built from the entity matches a later read. Checkstyle covers `Instant.now()` in entities. An `Instant` taken from a request is truncated in the entity too, and a test sends nanoseconds and checks that the create response and a later GET agree.
+- **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
 - **Settings come from configuration** (`@ConfigurationProperties` such as `JwtProperties`), never from literals in main code. Secrets come from environment variables, never from a committed properties file.
 - **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.

@@ -4,6 +4,7 @@ import com.todoratanasov.jobtracker.entity.JobApplication;
 import com.todoratanasov.jobtracker.error.InvalidSortException;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +28,12 @@ public class JobApplicationListQuery {
   private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "appliedOn");
   private static final Sort TIEBREAKER = Sort.by(Sort.Direction.DESC, "id");
 
+  /** Sortable fields stored somewhere else than an entity property of the same name. */
+  private static final Map<String, String> ENTITY_PATHS = Map.of(
+      "createdAt", "timestamps.createdAt",
+      "updatedAt", "timestamps.updatedAt"
+  );
+
   private final JobApplicationRepository repository;
 
   public JobApplicationListQuery(JobApplicationRepository repository) {
@@ -49,6 +56,13 @@ public class JobApplicationListQuery {
     });
 
     Sort sort = requested.isUnsorted() ? DEFAULT_SORT : requested;
-    return (sort.getOrderFor("id") == null) ? sort.and(TIEBREAKER) : sort;
+    if (sort.getOrderFor("id") == null) {
+      sort = sort.and(TIEBREAKER);
+    }
+    return Sort.by(
+        sort.stream()
+            .map(order -> order.withProperty(ENTITY_PATHS.getOrDefault(order.getProperty(), order.getProperty())))
+            .toList()
+    );
   }
 }

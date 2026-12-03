@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NoteRepository extends JpaRepository<Note, UUID> {
 
-  List<Note> findByJobApplicationIdOrderByCreatedAtAsc(UUID jobApplicationId);
+  List<Note> findByJobApplicationIdOrderByTimestampsCreatedAtAsc(UUID jobApplicationId);
 
   Optional<Note> findByIdAndJobApplicationId(UUID id, UUID jobApplicationId);
 }
