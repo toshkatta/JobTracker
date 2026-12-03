@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -77,6 +78,30 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         )
         .andExpect(jsonPath("$.components.responses.Unauthorized.headers['WWW-Authenticate']").exists())
         .andExpect(jsonPath("$.components.responses.UnauthorizedOrUserMissing").doesNotExist());
+  }
+
+  // Spring answers 415 wherever it reads a body, so exactly the operations with a request body list it
+  @Test
+  void openApiDocs_list415OnEveryOperationWithABody_andNowhereElse() throws Exception {
+    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
+    JsonNode root = jsonMapper.readTree(docs);
+    List<JsonNode> operations = root.path("paths").valueStream()
+        .flatMap(JsonNode::valueStream)
+        .toList();
+
+    assertThat(operations).filteredOn(operation -> operation.has("requestBody"))
+        .isNotEmpty()
+        .allSatisfy(
+            operation -> assertThat(operation.at("/responses/415/$ref").asString())
+                .isEqualTo("#/components/responses/UnsupportedMediaType")
+        );
+    assertThat(operations).filteredOn(operation -> !operation.has("requestBody"))
+        .isNotEmpty()
+        .allSatisfy(operation -> assertThat(operation.path("responses").has("415")).isFalse());
+    JsonNode unsupportedMediaType = root.at("/components/responses/UnsupportedMediaType");
+    assertThat(unsupportedMediaType.at("/content/application~1problem+json/schema/$ref").asString())
+        .isEqualTo("#/components/schemas/Problem");
+    assertThat(unsupportedMediaType.path("headers").has("Accept")).isTrue();
   }
 
   @Test

@@ -17,9 +17,13 @@ Behaviour stays as it is; this is docs only:
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/auth/login` with `Content-Type: text/plain` returns 415 problem+json titled `Unsupported Media Type`, with an `Accept` header that includes `application/json`. `ResponseMatchesDocs` passes it.
-- [ ] Creating a **Job Application** with `Content-Type: text/plain` returns the same 415.
-- [ ] `OpenApiDocsTest` asserts that every operation with a request body has a `415` referring to `UnsupportedMediaType`, and that no operation without one does.
-- [ ] `UnsupportedMediaType` has the `Problem` schema and the `Accept` header.
+- [x] `POST /api/auth/login` with `Content-Type: text/plain` returns 415 problem+json titled `Unsupported Media Type`, with an `Accept` header that includes `application/json`. `ResponseMatchesDocs` passes it.
+- [x] Creating a **Job Application** with `Content-Type: text/plain` returns the same 415.
+- [x] `OpenApiDocsTest` asserts that every operation with a request body has a `415` referring to `UnsupportedMediaType`, and that no operation without one does.
+- [x] `UnsupportedMediaType` has the `Problem` schema and the `Accept` header.
+
+## Comments
+
+- The `Accept` header lists `application/yaml` because a YAML message converter is on the classpath, so the routes also read YAML bodies (probed: a YAML login body returns 200). Not changed here; worth a look alongside the 406 decision.

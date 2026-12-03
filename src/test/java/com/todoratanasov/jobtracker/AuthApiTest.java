@@ -1,8 +1,11 @@
 package com.todoratanasov.jobtracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -71,6 +74,19 @@ public class AuthApiTest extends AbstractIntegrationTest {
     assertThat(error.errors())
         .extracting(FieldErrorBody::field)
         .containsExactlyInAnyOrder("email", "password");
+  }
+
+  @Test
+  void login_withAPlainTextBody_returns415_namingTheTypesItReads() throws Exception {
+    ErrorBody error = readBody(
+        mockMvc.perform(post(LOGIN_URL).contentType(MediaType.TEXT_PLAIN).content("not json"))
+            .andExpect(status().isUnsupportedMediaType())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().string(HttpHeaders.ACCEPT, containsString("application/json"))),
+        ErrorBody.class
+    );
+
+    assertThat(error.title()).isEqualTo("Unsupported Media Type");
   }
 
   @Test

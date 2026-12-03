@@ -69,6 +69,7 @@ public class OpenApiConfig {
   public static final String INVALID_CREDENTIALS = "#/components/responses/InvalidCredentials";
   public static final String INVALID_REFRESH_TOKEN = "#/components/responses/InvalidRefreshToken";
   public static final String INVALID_REFRESH_COOKIE = "#/components/responses/InvalidRefreshCookie";
+  private static final String UNSUPPORTED_MEDIA_TYPE = "#/components/responses/UnsupportedMediaType";
 
   private static final String PROBLEM_SCHEMA_REF = "#/components/schemas/Problem";
   private static final String FIELD_ERROR_SCHEMA_REF = "#/components/schemas/ProblemFieldError";
@@ -153,7 +154,28 @@ public class OpenApiConfig {
               )
       );
       components.addResponses("Unauthorized", unauthorized);
+
+      ApiResponse unsupportedMediaType = problem("The request body's Content-Type isn't one this route reads.");
+      unsupportedMediaType.addHeaderObject(
+          HttpHeaders.ACCEPT, new Header()
+              .description("The media types this route reads")
+              .schema(new StringSchema().example("application/json, application/yaml, application/*+json"))
+      );
+      components.addResponses("UnsupportedMediaType", unsupportedMediaType);
     };
+  }
+
+  // Spring answers 415 on any operation that reads a body, so the docs add it from the body's presence instead of
+  // relying on each endpoint to remember it
+  @Bean
+  public OpenApiCustomizer unsupportedMediaTypeOnEveryBody() {
+    return openApi -> openApi.getPaths().values().stream()
+        .flatMap(pathItem -> pathItem.readOperations().stream())
+        .filter(operation -> operation.getRequestBody() != null)
+        .forEach(
+            operation -> operation.getResponses()
+                .addApiResponse("415", new ApiResponse().$ref(UNSUPPORTED_MEDIA_TYPE))
+        );
   }
 
   @Bean

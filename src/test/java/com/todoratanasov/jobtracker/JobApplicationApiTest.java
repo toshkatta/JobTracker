@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 public class JobApplicationApiTest extends AbstractIntegrationTest {
 
@@ -367,6 +368,27 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(created.updatedAt()).isAfterOrEqualTo(beforeCreate);
     assertThat(replaced.createdAt()).isEqualTo(created.createdAt());
     assertThat(replaced.updatedAt()).isAfterOrEqualTo(created.updatedAt());
+  }
+
+  @Test
+  void create_withAPlainTextBody_returnsTheSame415AsLogin() throws Exception {
+    TestUser user = registerAndLogin();
+    MockHttpServletResponse login = mockMvc.perform(
+        post(LOGIN_URL).contentType(MediaType.TEXT_PLAIN).content("not json")
+    ).andReturn().getResponse();
+
+    MockHttpServletResponse create = mockMvc.perform(
+        post(JOB_APPLICATIONS_URL)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.TEXT_PLAIN)
+            .content("not json")
+    )
+        .andExpect(status().isUnsupportedMediaType())
+        .andReturn().getResponse();
+
+    assertThat(create.getContentType()).isEqualTo(login.getContentType());
+    assertThat(create.getHeader(HttpHeaders.ACCEPT)).isEqualTo(login.getHeader(HttpHeaders.ACCEPT));
+    assertThat(create.getContentAsString()).isEqualTo(login.getContentAsString());
   }
 
   @Test
