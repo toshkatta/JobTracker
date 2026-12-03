@@ -36,6 +36,7 @@ public class SecurityConfig {
       Stream.of(
           ApiPaths.API_PREFIX + ApiPaths.AUTH + "/**",
           ApiPaths.API_DOCS + "/**",
+          ApiPaths.API_DOCS + ".yaml",
           ApiPaths.SWAGGER_UI + "/**",
           ApiPaths.SWAGGER_UI + ".html",
           ApiPaths.ACTUATOR_HEALTH + "/**"

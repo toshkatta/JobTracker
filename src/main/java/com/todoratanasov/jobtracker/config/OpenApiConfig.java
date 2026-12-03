@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.Paths;
 import io.swagger.v3.oas.models.headers.Header;
@@ -70,6 +71,7 @@ public class OpenApiConfig {
   public static final String INVALID_REFRESH_TOKEN = "#/components/responses/InvalidRefreshToken";
   public static final String INVALID_REFRESH_COOKIE = "#/components/responses/InvalidRefreshCookie";
   private static final String UNSUPPORTED_MEDIA_TYPE = "#/components/responses/UnsupportedMediaType";
+  private static final String NOT_ACCEPTABLE = "#/components/responses/NotAcceptable";
 
   private static final String PROBLEM_SCHEMA_REF = "#/components/schemas/Problem";
   private static final String FIELD_ERROR_SCHEMA_REF = "#/components/schemas/ProblemFieldError";
@@ -159,23 +161,32 @@ public class OpenApiConfig {
       unsupportedMediaType.addHeaderObject(
           HttpHeaders.ACCEPT, new Header()
               .description("The media types this route reads")
-              .schema(new StringSchema().example("application/json, application/yaml, application/*+json"))
+              .schema(new StringSchema().example("application/json, application/*+json"))
       );
       components.addResponses("UnsupportedMediaType", unsupportedMediaType);
+      components.addResponses(
+          "NotAcceptable", problem(
+              "The Accept header asks for a media type this route can't send. Responses are JSON; ask for "
+                  + "application/json, or send no Accept header."
+          )
+      );
     };
   }
 
-  // Spring answers 415 on any operation that reads a body, so the docs add it from the body's presence instead of
-  // relying on each endpoint to remember it
+  // Spring answers 406 on any operation that writes a success body (a 204 never negotiates) and 415 on any that reads
+  // one, so the docs add them from the operation's shape instead of relying on each endpoint to remember them
   @Bean
-  public OpenApiCustomizer unsupportedMediaTypeOnEveryBody() {
+  public OpenApiCustomizer contentNegotiationErrors() {
     return openApi -> openApi.getPaths().values().stream()
         .flatMap(pathItem -> pathItem.readOperations().stream())
-        .filter(operation -> operation.getRequestBody() != null)
-        .forEach(
-            operation -> operation.getResponses()
-                .addApiResponse("415", new ApiResponse().$ref(UNSUPPORTED_MEDIA_TYPE))
-        );
+        .forEach(operation -> {
+          if (returnsABody(operation)) {
+            operation.getResponses().addApiResponse("406", new ApiResponse().$ref(NOT_ACCEPTABLE));
+          }
+          if (operation.getRequestBody() != null) {
+            operation.getResponses().addApiResponse("415", new ApiResponse().$ref(UNSUPPORTED_MEDIA_TYPE));
+          }
+        });
   }
 
   @Bean
@@ -192,6 +203,16 @@ public class OpenApiConfig {
           )
           .forEach(entry -> paths.addPathItem(entry.getKey(), entry.getValue()));
     };
+  }
+
+  private static boolean returnsABody(Operation operation) {
+    return operation.getResponses().entrySet().stream()
+        .anyMatch(response -> isSuccessStatus(response.getKey()) && response.getValue().getContent() != null);
+  }
+
+  /** OpenAPI keys responses by status code as a string ("200", "404"); success is any 2xx. */
+  private static boolean isSuccessStatus(String statusCode) {
+    return statusCode.startsWith("2");
   }
 
   private static int tagIndex(PathItem pathItem) {

@@ -2,12 +2,14 @@ package com.todoratanasov.jobtracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 public class UserApiTest extends AbstractIntegrationTest {
@@ -38,6 +40,23 @@ public class UserApiTest extends AbstractIntegrationTest {
 
     assertThat(aliceMe).isEqualTo(new UserBody(alice.id(), alice.email()));
     assertThat(bobMe).isEqualTo(new UserBody(bob.id(), bob.email()));
+  }
+
+  @Test
+  void me_askingForYaml_returns406_offeringOnlyJson() throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        mockMvc.perform(
+            get(ME_URL).header(HttpHeaders.AUTHORIZATION, user.authorization()).accept("application/yaml")
+        )
+            .andExpect(status().isNotAcceptable())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON)),
+        ErrorBody.class
+    );
+
+    assertThat(error.title()).isEqualTo("Not Acceptable");
+    assertThat(error.detail()).contains("application/json").doesNotContain("yaml");
   }
 
   @Test

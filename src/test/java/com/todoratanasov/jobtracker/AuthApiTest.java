@@ -89,6 +89,18 @@ public class AuthApiTest extends AbstractIntegrationTest {
     assertThat(error.title()).isEqualTo("Unsupported Media Type");
   }
 
+  // The API speaks JSON only; YAML support would come from springdoc's YAML dependency, not from a choice
+  @Test
+  void login_withAYamlBody_returns415() throws Exception {
+    TestUser user = registerAndLogin();
+
+    mockMvc.perform(
+        post(LOGIN_URL)
+            .contentType("application/yaml")
+            .content("email: " + user.email() + "\npassword: " + PASSWORD + "\n")
+    ).andExpect(status().isUnsupportedMediaType());
+  }
+
   @Test
   void login_failsIdentically_forWrongPasswordAndUnknownEmail() throws Exception {
     TestUser user = registerAndLogin();

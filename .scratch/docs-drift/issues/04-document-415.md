@@ -27,3 +27,4 @@ Behaviour stays as it is; this is docs only:
 ## Comments
 
 - The `Accept` header lists `application/yaml` because a YAML message converter is on the classpath, so the routes also read YAML bodies (probed: a YAML login body returns 200). Not changed here; worth a look alongside the 406 decision.
+- Ticket 05 removed YAML from the API: the `Accept` example and the 415 now name JSON only.

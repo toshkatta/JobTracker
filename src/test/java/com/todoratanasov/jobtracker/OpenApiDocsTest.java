@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,6 +24,22 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   private JsonNode componentSchema(String name) throws Exception {
     String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
     return jsonMapper.readTree(docs).path("components").path("schemas").path(name);
+  }
+
+  private static boolean returnsABody(JsonNode operation) {
+    return successContents(operation).findAny().isPresent();
+  }
+
+  private static Stream<JsonNode> successContents(JsonNode operation) {
+    return operation.path("responses").properties().stream()
+        .filter(response -> isSuccessStatus(response.getKey()))
+        .map(response -> response.getValue().path("content"))
+        .filter(content -> !content.isMissingNode());
+  }
+
+  /** OpenAPI keys responses by status code as a string ("200", "404"); success is any 2xx. */
+  private static boolean isSuccessStatus(String statusCode) {
+    return statusCode.startsWith("2");
   }
 
   @Test
@@ -102,6 +119,36 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     assertThat(unsupportedMediaType.at("/content/application~1problem+json/schema/$ref").asString())
         .isEqualTo("#/components/schemas/Problem");
     assertThat(unsupportedMediaType.path("headers").has("Accept")).isTrue();
+    assertThat(unsupportedMediaType.at("/headers/Accept/schema/example").asString()).doesNotContain("yaml");
+  }
+
+  // The API speaks JSON only. Spring negotiates the Accept header only when it writes a success body, so exactly the
+  // operations that return one can answer 406; a 204 operation never does (probed on both logouts).
+  @Test
+  void openApiDocs_list406OnEveryOperationReturningABody_andJsonSuccesses() throws Exception {
+    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
+    JsonNode root = jsonMapper.readTree(docs);
+    List<JsonNode> operations = root.path("paths").valueStream().flatMap(JsonNode::valueStream).toList();
+
+    assertThat(operations).filteredOn(OpenApiDocsTest::returnsABody).isNotEmpty().allSatisfy(operation -> {
+      assertThat(operation.at("/responses/406/$ref").asString()).isEqualTo("#/components/responses/NotAcceptable");
+      successContents(operation)
+          .forEach(content -> assertThat(content.propertyNames()).containsExactly("application/json"));
+    });
+    assertThat(operations).filteredOn(operation -> !returnsABody(operation))
+        .isNotEmpty()
+        .allSatisfy(operation -> assertThat(operation.path("responses").has("406")).isFalse());
+    assertThat(root.at("/components/responses/NotAcceptable/content/application~1problem+json/schema/$ref").asString())
+        .isEqualTo("#/components/schemas/Problem");
+  }
+
+  @Test
+  void openApiDocs_areAlsoServedAsYaml() throws Exception {
+    String yaml = mockMvc.perform(get(ApiPaths.API_DOCS + ".yaml"))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+
+    assertThat(yaml).startsWith("openapi:");
   }
 
   @Test
