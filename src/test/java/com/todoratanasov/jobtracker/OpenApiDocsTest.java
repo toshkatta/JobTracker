@@ -63,22 +63,20 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.components.schemas.Problem").exists());
   }
 
-  // GET /users/me answers 401 two ways: Spring Security's empty body with a challenge, and problem+json when the
-  // token's user no longer exists. The second can't be produced in a test, since no route deletes a user.
+  // Every 401 is problem+json, so protected routes share one documented 401. The users/me deleted-user case gets
+  // the same body; it can't be produced in a test, since no route deletes a user.
   @Test
-  void openApiDocs_describeBothUsersMe401s() throws Exception {
+  void openApiDocs_describeOneProblem401ForEveryProtectedRoute() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
         .andExpect(
-            jsonPath("$.paths['/api/users/me'].get.responses['401'].$ref")
-                .value("#/components/responses/UnauthorizedOrUserMissing")
+            jsonPath("$.paths['/api/users/me'].get.responses['401'].$ref").value("#/components/responses/Unauthorized")
         )
         .andExpect(
-            jsonPath("$.components.responses.UnauthorizedOrUserMissing.content['application/problem+json'].schema.$ref")
+            jsonPath("$.components.responses.Unauthorized.content['application/problem+json'].schema.$ref")
                 .value("#/components/schemas/Problem")
         )
-        .andExpect(jsonPath("$.components.responses.UnauthorizedOrUserMissing.headers['WWW-Authenticate']").exists())
         .andExpect(jsonPath("$.components.responses.Unauthorized.headers['WWW-Authenticate']").exists())
-        .andExpect(jsonPath("$.components.responses.Unauthorized.content").doesNotExist());
+        .andExpect(jsonPath("$.components.responses.UnauthorizedOrUserMissing").doesNotExist());
   }
 
   @Test

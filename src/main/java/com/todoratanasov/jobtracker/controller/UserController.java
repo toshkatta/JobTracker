@@ -34,7 +34,7 @@ public class UserController {
           + "or as a session check: a 401 means the client should go back to the login screen."
   )
   @ApiResponse(responseCode = "200", description = "The signed-in user")
-  @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED_OR_USER_MISSING)
+  @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
   @GetMapping(ApiPaths.ME)
   public UserResponse me(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
     return service.findSignedInUser(AuthenticatedUser.id(jwt));

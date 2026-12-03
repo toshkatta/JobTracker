@@ -15,7 +15,6 @@ import java.util.regex.Pattern;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultMatcher;
@@ -69,12 +68,6 @@ final class ResponseMatchesDocs implements ResultMatcher {
     }
 
     String body = result.getResponse().getContentAsString();
-    // Spring Security's own 401 has an empty body and a WWW-Authenticate challenge, even where the docs also
-    // describe a problem+json 401; the docs allow it by listing that header
-    String challenge = result.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE);
-    if (body.isEmpty() && challenge != null && documented.path("headers").has(HttpHeaders.WWW_AUTHENTICATE)) {
-      return;
-    }
     Optional<JsonNode> schema = documented.path("content").valueStream().findFirst().map(media -> media.path("schema"));
     if (schema.isEmpty()) {
       assertThat(body).as("%s %d is documented without a body", call, status).isEmpty();

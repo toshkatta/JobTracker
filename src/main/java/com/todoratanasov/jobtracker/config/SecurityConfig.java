@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import com.todoratanasov.jobtracker.security.ProblemAuthenticationEntryPoint;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -46,7 +47,8 @@ public class SecurityConfig {
   }
 
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint)
+      throws Exception {
     http
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -60,7 +62,7 @@ public class SecurityConfig {
                     ApiPaths.ACTUATOR_HEALTH + "/**"
                 ).permitAll()
                 .anyRequest().authenticated()
-        ).oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
+        ).oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint));
 
     return http.build();
   }

@@ -78,6 +78,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return authenticationFailed(ex.getMessage());
   }
 
+  // The detail is the exception's fixed message, not Spring's, which can include JWT parser internals; the
+  // WWW-Authenticate header still carries the specifics
+  @ExceptionHandler(AccessTokenRejectedException.class)
+  public ProblemDetail handleAccessTokenRejected(AccessTokenRejectedException ex) {
+    return authenticationFailed(ex.getMessage());
+  }
+
   @ExceptionHandler(SignedInUserMissingException.class)
   public ProblemDetail handleSignedInUserMissing(SignedInUserMissingException ex) {
     // 401, not 404, so the client treats it as a dead session and goes back to the login screen

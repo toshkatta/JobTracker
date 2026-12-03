@@ -189,7 +189,6 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - No rate limiting. Combined with the `409` on registration, email enumeration is possible. A production system would add rate limiting or an email-verification flow.
 - Expired refresh tokens are not cleaned up yet.
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
-- Security-filter errors (missing or invalid token) return an empty `401` body, not `problem+json`.
 - No roles or companies yet; every account is a regular user.
 - The OpenAPI document and Swagger UI are off in the `prod` profile unless `DOCS_ENABLED=true`, which turns both on.
 - The database credentials in `docker-compose.yaml` are local development values and must be replaced in any real deployment.

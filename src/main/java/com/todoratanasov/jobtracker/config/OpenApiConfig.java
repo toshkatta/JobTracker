@@ -64,7 +64,6 @@ public class OpenApiConfig {
   // Names of the shared responses, as references the controllers can use in @ApiResponse(ref = ...)
   public static final String BAD_REQUEST = "#/components/responses/BadRequest";
   public static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
-  public static final String UNAUTHORIZED_OR_USER_MISSING = "#/components/responses/UnauthorizedOrUserMissing";
   public static final String NOT_FOUND = "#/components/responses/NotFound";
   public static final String EMAIL_CONFLICT = "#/components/responses/EmailConflict";
   public static final String INVALID_CREDENTIALS = "#/components/responses/InvalidCredentials";
@@ -136,25 +135,24 @@ public class OpenApiConfig {
       );
       components.addResponses("InvalidRefreshCookie", invalidRefreshCookie);
 
-      // Produced by Spring Security's filter before our code runs, so it has no JSON body
-      components.addResponses(
-          "Unauthorized", new ApiResponse()
+      // The users/me case is untested: no route deletes a user, so no test can produce it
+      ApiResponse unauthorized = problem(
+          "Missing, invalid or expired access token. On /users/me, a valid token whose user no longer exists "
+              + "gets the same body, without the WWW-Authenticate header. Either way, send the user to the "
+              + "login screen."
+      );
+      unauthorized.addHeaderObject(
+          HttpHeaders.WWW_AUTHENTICATE, new Header()
               .description(
-                  "Missing, invalid or expired access token. The body is empty; see the "
-                      + "WWW-Authenticate header."
+                  "Sent when the token is missing or invalid: a Bearer challenge, which names the error when a "
+                      + "token was sent"
               )
-              .addHeaderObject(HttpHeaders.WWW_AUTHENTICATE, wwwAuthenticate())
+              .schema(
+                  new StringSchema()
+                      .example("Bearer resource_metadata=\"https://example.com/.well-known/oauth-protected-resource\"")
+              )
       );
-
-      // Routes that load the signed-in user also fail with 401 when the token is valid but its user is gone.
-      // Untested: no route deletes a user, so no test can produce it.
-      ApiResponse unauthorizedOrUserMissing = problem(
-          "Missing, invalid or expired access token: the body is empty; see the WWW-Authenticate header. "
-              + "A valid token whose user no longer exists: a problem+json body titled \"Authentication failed\", "
-              + "without WWW-Authenticate. Either way, send the user to the login screen."
-      );
-      unauthorizedOrUserMissing.addHeaderObject(HttpHeaders.WWW_AUTHENTICATE, wwwAuthenticate());
-      components.addResponses("UnauthorizedOrUserMissing", unauthorizedOrUserMissing);
+      components.addResponses("Unauthorized", unauthorized);
     };
   }
 
@@ -181,14 +179,6 @@ public class OpenApiConfig {
         .filter(index -> index >= 0)
         .min()
         .orElse(TAG_ORDER.size());
-  }
-
-  private static Header wwwAuthenticate() {
-    return new Header()
-        .description(
-            "The Bearer challenge sent with the empty-body 401. It names the error when a token was sent."
-        )
-        .schema(new StringSchema().example("Bearer"));
   }
 
   private static ApiResponse problem(String description) {

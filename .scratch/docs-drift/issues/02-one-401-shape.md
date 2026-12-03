@@ -10,7 +10,7 @@ A client treats both the same way: the session is dead, so it goes back to the l
 Make the token 401 problem+json too:
 
 - A custom authentication entry point delegates to Spring's bearer entry point, which sets the 401 status and the `WWW-Authenticate` header. It then writes a problem body: title `Authentication failed`, status `401`, detail `Missing, invalid or expired access token`. The detail is fixed. Spring's error description can include JWT parser internals ("An error occurred while attempting to decode the Jwt: …"), so it stays in the header only, as it does today.
-- The header is unchanged: `Bearer` without a token, `Bearer error="invalid_token", …` with a bad one.
+- The header is unchanged: a Bearer challenge with a `resource_metadata` URL, plus `error="invalid_token"` and a description when a bad token was sent.
 - The deleted-**User** 401 stays as it is: problem+json, no `WWW-Authenticate`. Adding a challenge to it is out of scope.
 
 Docs:
@@ -22,10 +22,15 @@ Docs:
 
 **Blocked by:** 01 (Specs, tickets, README and API docs match the code)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A protected route called without a token returns 401 `application/problem+json` with the detail above and a `WWW-Authenticate: Bearer` header, titled the same as a failed login's 401.
-- [ ] With a tampered token, the 401 has the same body as without a token, and a `WWW-Authenticate` header naming `invalid_token`.
-- [ ] `ResponseMatchesDocs` no longer lets an empty 401 body through. The existing 401 tests on every route pass against the `Problem` schema.
-- [ ] `OpenApiDocsTest` asserts that `/users/me` refers to `Unauthorized`, that `Unauthorized` has the `Problem` schema and the `WWW-Authenticate` header, and that `UnauthorizedOrUserMissing` is gone.
-- [ ] The README's known-limitations line about the empty 401 body is gone.
+- [x] A protected route called without a token returns 401 `application/problem+json` with the detail above and a Bearer `WWW-Authenticate` challenge, titled the same as a failed login's 401.
+- [x] With a tampered token, the 401 has the same body as without a token, and a `WWW-Authenticate` header naming `invalid_token`.
+- [x] `ResponseMatchesDocs` no longer lets an empty 401 body through. The existing 401 tests on every route pass against the `Problem` schema.
+- [x] `OpenApiDocsTest` asserts that `/users/me` refers to `Unauthorized`, that `Unauthorized` has the `Problem` schema and the `WWW-Authenticate` header, and that `UnauthorizedOrUserMissing` is gone.
+- [x] The README's known-limitations line about the empty 401 body is gone.
+
+## Comments
+
+- The challenge Spring Security 7 sends was already `Bearer resource_metadata="…/.well-known/oauth-protected-resource"` before this change (checked with the old entry point), so the header is unchanged. The docs example shows that shape.
+- The body is written by `GlobalExceptionHandler` through MVC's exception resolver, so it is serialised exactly like every other problem.
