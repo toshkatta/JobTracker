@@ -8,6 +8,8 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - The spec is `.scratch/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
+- New ticket files go in their own commit, before the commit that implements them
+- Before implementing a ticket, search the other open tickets in `.scratch/` for the schemas, fields and files it touches; overlapping tickets often record facts already checked
 - When a ticket's work is committed, set its `Status:` to `done`
 - When every ticket in a feature is `done`, set the spec's `Status:` to `done` too. Keep the folder; finished specs stay as a record
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
