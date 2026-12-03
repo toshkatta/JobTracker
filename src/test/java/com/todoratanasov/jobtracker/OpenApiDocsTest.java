@@ -1,6 +1,8 @@
 package com.todoratanasov.jobtracker;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,10 +10,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
 
 public class OpenApiDocsTest extends AbstractIntegrationTest {
 
+  private static final String REQUEST_SALARY = "$.components.schemas.JobApplicationRequest.properties.salary";
   private static final String NOTE_PUT = "$.paths['/api/job-applications/{jobApplicationId}/notes/{noteId}'].put";
+
+  private JsonNode componentSchema(String name) throws Exception {
+    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
+    return jsonMapper.readTree(docs).path("components").path("schemas").path(name);
+  }
 
   @Test
   void openApiDocs_arePublic_andDescribeTheRealRoutes() throws Exception {
@@ -71,5 +82,71 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.tags[1].name").value("Users"))
         .andExpect(jsonPath("$.tags[2].name").value("Job applications"))
         .andExpect(jsonPath("$.tags[3].name").value("Notes"));
+  }
+
+  // The front end generates its types from this document, so a field the server always sends must be required,
+  // or the generated type makes it optional. Comparing with the properties catches a new, unannotated field.
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "JobApplicationResponse",
+        "NoteResponse",
+        "UserResponse",
+        "WebTokenResponse",
+        "TokenResponse"
+      }
+  )
+  void openApiDocs_markEveryResponseFieldRequired(String schemaName) throws Exception {
+    JsonNode schema = componentSchema(schemaName);
+
+    assertThat(schema.path("properties").propertyNames()).isNotEmpty();
+    assertThat(schema.path("required").valueStream().map(JsonNode::asString).toList())
+        .containsExactlyInAnyOrderElementsOf(schema.path("properties").propertyNames());
+  }
+
+  // Error bodies carry title, status and detail, plus errors on validation failures; instance is never sent.
+  @Test
+  void openApiDocs_describeExactlyTheProblemFieldsTheServerSends() throws Exception {
+    JsonNode problem = componentSchema("Problem");
+
+    assertThat(problem.path("properties").propertyNames())
+        .containsExactlyInAnyOrder("title", "status", "detail", "errors");
+    assertThat(problem.path("required").valueStream().map(JsonNode::asString).toList())
+        .containsExactlyInAnyOrder("title", "status", "detail");
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.components.schemas.ProblemFieldError.required").value(containsInAnyOrder("field", "message"))
+        );
+  }
+
+  @Test
+  void openApiDocs_describeSalaryAsANullableInteger() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(jsonPath(REQUEST_SALARY + ".type").value(containsInAnyOrder("integer", "null")))
+        .andExpect(jsonPath(REQUEST_SALARY + ".format").value("int32"))
+        .andExpect(jsonPath(REQUEST_SALARY + ".minimum").value(0))
+        .andExpect(
+            jsonPath("$.components.schemas.JobApplicationResponse.properties.salary.type")
+                .value(containsInAnyOrder("integer", "null"))
+        );
+  }
+
+  @Test
+  void openApiDocs_describeNoteImportanceAsAnOptionalNullableBoolean() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.components.schemas.NoteRequest.properties.important.type")
+                .value(containsInAnyOrder("boolean", "null"))
+        )
+        .andExpect(jsonPath("$.components.schemas.NoteRequest.required").value(contains("content")));
+  }
+
+  @Test
+  void openApiDocs_keepTheJobApplicationRequestRequiredList() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.components.schemas.JobApplicationRequest.required")
+                .value(containsInAnyOrder("company", "position", "status", "appliedOn"))
+        );
   }
 }

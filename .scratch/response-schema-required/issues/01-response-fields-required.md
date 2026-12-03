@@ -29,12 +29,12 @@ Springdoc 3 reads `@Schema(requiredMode = REQUIRED)` and `@Schema(types = {"inte
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every field of `JobApplicationResponse`, `NoteResponse`, `UserResponse`, `WebTokenResponse` and `TokenResponse` is listed in its schema's `required`.
-- [ ] `Problem` lists `title`, `status` and `detail` as required, but not `errors`. `ProblemFieldError` lists `field` and `message`.
-- [ ] `salary` is `["integer", "null"]` in `JobApplicationRequest` and `JobApplicationResponse`, keeping `format: int32` and `minimum: 0` on the request.
-- [ ] `NoteRequest.important` is nullable and not required.
-- [ ] Request schemas keep their current `required` lists.
-- [ ] `OpenApiDocsTest` asserts the required lists and the nullable `salary`, so a new response field without the annotation fails the build.
-- [ ] No change to response bodies: the existing API tests pass unchanged.
+- [x] Every field of `JobApplicationResponse`, `NoteResponse`, `UserResponse`, `WebTokenResponse` and `TokenResponse` is listed in its schema's `required`.
+- [x] `Problem` lists `title`, `status` and `detail` as required, but not `errors`. `ProblemFieldError` lists `field` and `message`.
+- [x] `salary` is `["integer", "null"]` in `JobApplicationRequest` and `JobApplicationResponse`, keeping `format: int32` and `minimum: 0` on the request.
+- [x] `NoteRequest.important` is nullable and not required.
+- [x] Request schemas keep their current `required` lists.
+- [x] `OpenApiDocsTest` asserts the required lists and the nullable `salary`, so a new response field without the annotation fails the build.
+- [x] No change to response bodies: the existing API tests pass unchanged.

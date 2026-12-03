@@ -142,7 +142,6 @@ Validation failures return `400` with the failing fields:
   "title": "Validation failed",
   "status": 400,
   "detail": "Request validation failed",
-  "instance": "/api/job-applications",
   "errors": [{ "field": "company", "message": "must not be blank" }]
 }
 ```

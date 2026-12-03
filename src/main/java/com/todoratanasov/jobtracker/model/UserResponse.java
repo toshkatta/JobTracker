@@ -5,8 +5,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.UUID;
 
 public record UserResponse(
-    @Schema(description = "User id", example = ApiExamples.USER_ID) UUID id,
-    @Schema(description = "Email, lowercased", example = ApiExamples.EMAIL) String email
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "User id",
+        example = ApiExamples.USER_ID
+    ) UUID id,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Email, lowercased",
+        example = ApiExamples.EMAIL
+    ) String email
 ) {
 
   public static UserResponse from(User user) {

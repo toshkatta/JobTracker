@@ -8,15 +8,33 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record NoteResponse(
-    @Schema(description = "The id of this note", example = ApiExamples.NOTE_ID) UUID id,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "The id of this note",
+        example = ApiExamples.NOTE_ID
+    ) UUID id,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "The id of the job application this note belongs to",
         example = ApiExamples.JOB_APPLICATION_ID
     ) UUID jobApplicationId,
-    @Schema(description = "Note content", example = "Prioritize this one") String content,
-    @Schema(description = "Whether or not the note is considered important", example = "false") boolean important,
-    @Schema(description = "When the note was created (UTC)", example = ApiExamples.TIMESTAMP) Instant createdAt,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Note content",
+        example = "Prioritize this one"
+    ) String content,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Whether or not the note is considered important",
+        example = "false"
+    ) boolean important,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "When the note was created (UTC)",
+        example = ApiExamples.TIMESTAMP
+    ) Instant createdAt,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "When the note last changed (UTC), set by the server",
         example = ApiExamples.TIMESTAMP
     ) Instant updatedAt

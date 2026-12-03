@@ -15,7 +15,14 @@ public record JobApplicationRequest(
         description = "Where the job application currently stands",
         example = "APPLIED"
     ) @NotNull JobApplicationStatus status,
-    @Schema(description = "Offered or expected salary, optional", example = "5000") @PositiveOrZero Integer salary,
+    @Schema(
+        types = {
+          "integer",
+          "null"
+        },
+        description = "Offered or expected salary, optional",
+        example = "5000"
+    ) @PositiveOrZero Integer salary,
     @Schema(
         description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
         example = ApiExamples.TIMESTAMP

@@ -33,7 +33,11 @@
 - [ ] The status-and-dates spec and tickets 02 and 03 note that the sortable-fields whitelist is now a constant in `JobApplicationListQuery`, and say which tests cover it.
 - [ ] The status-and-dates spec and the `updatedAt` field descriptions (job application and note responses) say it moves on every update, including one that changes nothing.
 - [ ] `/api/users/me` documents the deleted-user 401 as problem+json, alongside the empty-body 401.
-- [ ] The README example and the `Problem` schema agree with what the server sends about `instance`.
+- [x] The README example and the `Problem` schema agree with what the server sends about `instance`.
 - [ ] The README API overview lists the public paths outside `/auth/*`.
 - [ ] `CLAUDE.md` and `docs/agents/domain.md` point at where the backend's decisions actually live.
 - [ ] `OpenApiDocsTest` asserts the `/users/me` problem 401 and the `Problem` schema's fields, so the docs can't drift again unnoticed.
+
+## Comments
+
+- Item 4 is done in the response-schema-required ticket 01 commit: `instance` is dropped from the README example and the `Problem` schema, and `OpenApiDocsTest` asserts the schema lists exactly `title`, `status`, `detail` and `errors`. No error response sends `instance`; a probe of every error source confirmed it.

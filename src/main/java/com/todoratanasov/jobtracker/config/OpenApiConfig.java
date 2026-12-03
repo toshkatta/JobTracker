@@ -87,6 +87,7 @@ public class OpenApiConfig {
           "ProblemFieldError", new ObjectSchema()
               .addProperty("field", new StringSchema().example("company"))
               .addProperty("message", new StringSchema().example("must not be blank"))
+              .required(List.of("field", "message"))
       );
 
       components.addSchemas(
@@ -95,12 +96,12 @@ public class OpenApiConfig {
               .addProperty("title", new StringSchema().example("Validation failed"))
               .addProperty("status", new IntegerSchema().example(400))
               .addProperty("detail", new StringSchema().example("Request validation failed"))
-              .addProperty("instance", new StringSchema().example("/api/job-applications"))
               .addProperty(
                   "errors", new ArraySchema()
                       .items(new Schema<Object>().$ref(FIELD_ERROR_SCHEMA_REF))
                       .description("Only present on validation failures: one entry per invalid field")
               )
+              .required(List.of("title", "status", "detail"))
       );
 
       components.addResponses(

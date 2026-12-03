@@ -8,23 +8,47 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record JobApplicationResponse(
-    @Schema(description = "Job application id", example = ApiExamples.JOB_APPLICATION_ID) UUID id,
-    @Schema(description = "Company you applied to", example = "Acme") String company,
-    @Schema(description = "Position title", example = "Backend Developer") String position,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Job application id",
+        example = ApiExamples.JOB_APPLICATION_ID
+    ) UUID id,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Company you applied to",
+        example = "Acme"
+    ) String company,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Position title",
+        example = "Backend Developer"
+    ) String position,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "Where the job application currently stands",
         example = "APPLIED"
     ) JobApplicationStatus status,
-    @Schema(description = "Offered or expected salary, optional", example = "5000") Integer salary,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        types = {
+          "integer",
+          "null"
+        },
+        description = "Offered or expected salary, null when none is set",
+        example = "5000"
+    ) Integer salary,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
         example = ApiExamples.TIMESTAMP
     ) Instant appliedOn,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "When the job application was added to the tracker (UTC), set by the server",
         example = ApiExamples.TIMESTAMP
     ) Instant createdAt,
     @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
         description = "When the job application's own fields last changed (UTC), set by the server. "
             + "Changes to its notes don't count.",
         example = ApiExamples.TIMESTAMP

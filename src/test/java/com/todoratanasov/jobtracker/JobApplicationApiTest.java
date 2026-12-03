@@ -390,6 +390,26 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void create_withNegativeSalary_returns400() throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        mockMvc.perform(
+            post(JOB_APPLICATIONS_URL)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"company": "Acme", "position": "Dev", "status": "OFFER", "salary": -1,
+                    "appliedOn": "2026-11-20T09:30:00Z"}""")
+        )
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error.errors()).extracting(FieldErrorBody::field).containsExactly("salary");
+  }
+
+  @Test
   void create_withAppliedOnInTheFuture_returns400() throws Exception {
     TestUser user = registerAndLogin();
     String anHourFromNow = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS).toString();
