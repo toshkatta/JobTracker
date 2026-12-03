@@ -7,7 +7,8 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
     @Schema(
-        description = "Email address. Trimmed and lowercased before saving.", example = ApiExamples.EMAIL
+        description = "Email address. Trimmed and lowercased before saving.",
+        example = ApiExamples.EMAIL
     ) @NotBlank @Email @Size(max = 255) String email,
     @Schema(
         description = "A strong password between 8 and 72 characters",

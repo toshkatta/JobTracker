@@ -12,7 +12,8 @@ public record JobApplicationResponse(
     @Schema(description = "Company you applied to", example = "Acme") String company,
     @Schema(description = "Position title", example = "Backend Developer") String position,
     @Schema(
-        description = "Where the job application currently stands", example = "APPLIED"
+        description = "Where the job application currently stands",
+        example = "APPLIED"
     ) JobApplicationStatus status,
     @Schema(description = "Offered or expected salary, optional", example = "5000") Integer salary,
     @Schema(

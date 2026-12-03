@@ -90,7 +90,12 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "ACCEPTED", "WITHDRAWN" })
+  @ValueSource(
+      strings = {
+        "ACCEPTED",
+        "WITHDRAWN"
+      }
+  )
   void create_acceptsTheAcceptedAndWithdrawnStatuses(String status) throws Exception {
     TestUser user = registerAndLogin();
 
@@ -177,7 +182,13 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @ParameterizedTest
-  @CsvSource({ "REJECTED, APPLIED", "OFFER, ACCEPTED", "OFFER, WITHDRAWN" })
+  @CsvSource(
+    {
+      "REJECTED, APPLIED",
+      "OFFER, ACCEPTED",
+      "OFFER, WITHDRAWN"
+    }
+  )
   void replace_changesTheStatusToAnyOther(String from, String to) throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody original = jobApplications.create(user, "Acme", from, "2026-11-02T09:30:00Z");
@@ -254,7 +265,18 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "id", "company", "position", "status", "salary", "appliedOn", "createdAt", "updatedAt" })
+  @ValueSource(
+      strings = {
+        "id",
+        "company",
+        "position",
+        "status",
+        "salary",
+        "appliedOn",
+        "createdAt",
+        "updatedAt"
+      }
+  )
   void list_canBeSortedByEveryDocumentedField(String field) throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody created = jobApplications.create(user, "Lidl");

@@ -37,13 +37,13 @@ import org.springframework.http.HttpHeaders;
             + "the Authorize button with the access token."
     ),
     tags = {
-        @Tag(name = OpenApiConfig.TAG_AUTH, description = "Public endpoints for accounts and tokens"),
-        @Tag(name = OpenApiConfig.TAG_USERS, description = "The user you are signed in as. Needs a Bearer token."),
-        @Tag(
-            name = OpenApiConfig.TAG_JOB_APPLICATIONS,
-            description = "Your own job applications. Every route needs a Bearer token."
-        ),
-        @Tag(name = OpenApiConfig.TAG_NOTES, description = "Notes attached to one of your job applications.")
+      @Tag(name = OpenApiConfig.TAG_AUTH, description = "Public endpoints for accounts and tokens"),
+      @Tag(name = OpenApiConfig.TAG_USERS, description = "The user you are signed in as. Needs a Bearer token."),
+      @Tag(
+          name = OpenApiConfig.TAG_JOB_APPLICATIONS,
+          description = "Your own job applications. Every route needs a Bearer token."
+      ),
+      @Tag(name = OpenApiConfig.TAG_NOTES, description = "Notes attached to one of your job applications.")
     }
 )
 @SecurityScheme(

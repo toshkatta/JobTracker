@@ -97,7 +97,8 @@ public class WebAuthController {
   @PostMapping(ApiPaths.REFRESH)
   public ResponseEntity<WebTokenResponse> refresh(
       @Parameter(description = "Set by web login; the browser sends it automatically") @CookieValue(
-          name = REFRESH_COOKIE, required = false
+          name = REFRESH_COOKIE,
+          required = false
       ) @Nullable String refreshToken
   ) {
     if (refreshToken == null) {
@@ -127,7 +128,8 @@ public class WebAuthController {
   @PostMapping(ApiPaths.LOGOUT)
   public ResponseEntity<Void> logout(
       @Parameter(description = "Set by web login; the browser sends it automatically") @CookieValue(
-          name = REFRESH_COOKIE, required = false
+          name = REFRESH_COOKIE,
+          required = false
       ) @Nullable String refreshToken
   ) {
     if (refreshToken != null) {

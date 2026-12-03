@@ -12,7 +12,8 @@ public record JobApplicationRequest(
     @Schema(description = "Company you applied to", example = "Acme") @NotBlank @Size(max = 100) String company,
     @Schema(description = "Position title", example = "Backend Developer") @NotBlank @Size(max = 100) String position,
     @Schema(
-        description = "Where the job application currently stands", example = "APPLIED"
+        description = "Where the job application currently stands",
+        example = "APPLIED"
     ) @NotNull JobApplicationStatus status,
     @Schema(description = "Offered or expected salary, optional", example = "5000") @PositiveOrZero Integer salary,
     @Schema(
