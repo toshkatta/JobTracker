@@ -46,6 +46,11 @@ final class ResponseMatchesDocs implements ResultMatcher {
 
     @Bean
     MockMvcBuilderCustomizer checkEveryResponseAgainstTheDocs(WebApplicationContext context, JsonMapper jsonMapper) {
+      // -Ddocs.check=false lets a throwaway probe test see behaviour the docs don't describe yet
+      if (!Boolean.parseBoolean(System.getProperty("docs.check", "true"))) {
+        return builder -> {
+        };
+      }
       ResponseMatchesDocs matcher = new ResponseMatchesDocs(context, jsonMapper);
       return builder -> builder.alwaysExpect(matcher);
     }

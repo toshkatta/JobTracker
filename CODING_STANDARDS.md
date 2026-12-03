@@ -51,6 +51,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Every assertion traces to a requirement**, from the ticket, the spec, or a pattern the sibling tests already follow. An assertion no other test makes, with no requirement behind it, is noise that breaks on harmless changes.
 - **Compare with an existing behaviour when the requirement is "the same as".** If the ticket says "the same 401 as refresh", assert that the two responses are equal, rather than spelling out the title.
 - **Each new behaviour has a test that fails without the change.**
+- **The drift checks stay strict.** `ResponseMatchesDocs` and `OpenApiDocsTest` are how the API docs stay true to the server. A change that loosens one so a response passes is a finding: change the response or the docs instead, or say why neither can change.
 - **Test names read as sentences:** `subject_behaviour[_andMore]`, such as `delete_deletesOnlyTheRequestedNote`.
 - **Shared helpers live in `AbstractIntegrationTest`**, and their parameters are domain values (`email`, `password`), not pre-built JSON strings.
 - **`JobApplicationClient` fixes position `"Dev"` and salary `5000`**, so tests may expect those values without setting them.
