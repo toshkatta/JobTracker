@@ -109,7 +109,7 @@ A pre-commit hook in `.githooks/` runs both style checks (no tests) before every
 
 ## API overview
 
-All API routes are under `/api`. Everything except `/auth/*` needs an `Authorization: Bearer <access token>` header. Outside `/api`, the API docs (`/docs` and everything under it), Swagger UI (`/swagger-ui.html` and everything under `/swagger-ui/`) and health checks (`/actuator/health` and everything under it) are public too.
+All API routes are under `/api`. Everything except `/auth/*` needs an `Authorization: Bearer <access token>` header. Outside `/api`, the API docs (`/docs` and everything under it), Swagger UI (`/swagger-ui.html` and everything under `/swagger-ui/`) and health checks (`/actuator/health` and everything under it) are public too. Public routes ignore an `Authorization` header, so a stale access token sent along to `/auth/refresh` or `/auth/web/refresh` doesn't fail the refresh.
 
 The table below is a summary. Swagger UI documents every request, response and error in full.
 

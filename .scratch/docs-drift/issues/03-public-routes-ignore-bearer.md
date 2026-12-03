@@ -15,9 +15,14 @@ A public route doesn't need a token, so it should not look at one:
 
 **Blocked by:** 02 (Every 401 is problem+json)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `POST /api/auth/login` with valid credentials and a tampered `Authorization: Bearer` header returns 200 with tokens.
-- [ ] `POST /api/auth/web/refresh` with a valid refresh cookie and a tampered `Authorization: Bearer` header returns 200 and a new access token.
-- [ ] `GET /actuator/health` with a tampered `Authorization: Bearer` header returns 200.
-- [ ] A protected route with a tampered token still returns the 401 problem (the existing `SecurityApiTest` case).
+- [x] `POST /api/auth/login` with valid credentials and a tampered `Authorization: Bearer` header returns 200 with tokens.
+- [x] `POST /api/auth/web/refresh` with a valid refresh cookie and a tampered `Authorization: Bearer` header returns 200 and a new access token.
+- [x] `GET /actuator/health` with a tampered `Authorization: Bearer` header returns 200.
+- [x] A protected route with a tampered token still returns the 401 problem (the existing `SecurityApiTest` case).
+
+## Comments
+
+- The README's API overview now says public routes ignore an `Authorization` header, so clients know a stale token on refresh is harmless.
+- The public routes' documented 401s (`InvalidCredentials`, `InvalidRefreshToken`, `InvalidRefreshCookie`) are accurate again: the access-token 401 can no longer happen there. `/api/auth/refresh` and the logout routes have no test with a stale header of their own; the same `/api/auth/**` pattern covers them.
