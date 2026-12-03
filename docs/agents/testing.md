@@ -16,6 +16,8 @@ Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring con
 
 Before writing a framework behaviour into a ticket, a spec or the API docs (a header, a status, a body shape), see it in a real response. Framework defaults change between versions: Spring Security 7's Bearer challenge carries a `resource_metadata` parameter that older versions didn't send.
 
+A claim about every route needs one probe per kind of route it covers: one that returns a body, a 204, a public one, a protected one. A claim backed by fewer probes names the routes it was seen on. (Ticket 05 of docs-drift said a 406 happens on any route after probing only routes with a body; the 204 routes never send one.)
+
 ## A throwaway probe test (usually cheapest)
 
 1. Write a test class extending `AbstractIntegrationTest` that performs the request and prints what you need:
@@ -42,3 +44,13 @@ To see how the behaviour was before a change, revert the main-code change for on
 ## The running app
 
 `docker compose --profile app up --build` serves the API at **http://localhost:8081** (the prod profile with docs on). Port 8080 on this machine belongs to an unrelated app.
+
+## What ships in production
+
+- The production classpath is the packaged jar's `BOOT-INF/lib`, which settles what a library or converter the tests see is also there:
+
+  ```bash
+  ./mvnw -q package -DskipTests -Djacoco.skip=true && unzip -l target/*.jar | grep BOOT-INF/lib
+  ```
+
+- To find why a library is there, use `./mvnw dependency:tree -Dverbose`. The plain tree shows only the first path to it, which may be a test dependency hiding a compile-scope one.
