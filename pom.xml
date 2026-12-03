@@ -109,6 +109,7 @@
                 <configuration>
                     <java>
                         <eclipse>
+                            <!-- After editing this file, delete target/spotless-index, or Spotless skips files it already formatted. -->
                             <file>${project.basedir}/config/java-formatter.xml</file>
                         </eclipse>
                         <!-- Google Java Style 3.3.3: static imports, blank line, all other imports, each block in ASCII order. -->
