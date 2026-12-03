@@ -31,11 +31,10 @@ public class UserController {
   @Operation(
       summary = "Get the signed-in user",
       description = "Returns the user the access token belongs to. Use it to show who is signed in, "
-          + "or as a session check: a 401 means the client should go back to the login screen. A valid token "
-          + "whose user no longer exists also gets 401, with a problem+json body."
+          + "or as a session check: a 401 means the client should go back to the login screen."
   )
   @ApiResponse(responseCode = "200", description = "The signed-in user")
-  @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
+  @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED_OR_USER_MISSING)
   @GetMapping(ApiPaths.ME)
   public UserResponse me(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
     return service.findSignedInUser(AuthenticatedUser.id(jwt));

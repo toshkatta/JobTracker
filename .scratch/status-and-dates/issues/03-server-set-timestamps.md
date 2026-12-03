@@ -5,7 +5,7 @@
 The server sets all of these timestamps:
 
 - `createdAt` is set once on insert and never changes.
-- `updatedAt` is set on insert and on every update that actually changes something. A replace that changes nothing doesn't have to move it.
+- `updatedAt` is set on insert and moves on every update, even one that changes nothing.
 - Values sent in a request body are ignored.
 - They are returned as UTC instants: `createdAt` and `updatedAt` on the job application response, `updatedAt` on the note response.
 
@@ -34,3 +34,8 @@ If note editing (`.scratch/note-editing`) has already landed, add a test that ed
 - [x] Note responses include `updatedAt`, equal to or after `createdAt`.
 - [x] The existing sortable-fields unit test passes.
 - [x] The list operation's sortable fields in the API docs, and the README's sortable-fields list, include `createdAt` and `updatedAt`.
+
+## Comments
+
+- The sortable-fields whitelist is no longer derived from the response record, and `SortableFieldsTest` no longer exists (commit `70c68d9`). The whitelist is the `SORTABLE_FIELDS` constant in `service/JobApplicationListQuery.java`, which maps `createdAt` and `updatedAt` to the entity's `timestamps.*` explicitly. `JobApplicationApiTest`'s sort tests cover it: `list_canBeSortedByEveryDocumentedField` and `list_withUnknownSortField_returns400`. The ticked boxes above about the sortable-fields unit test describe the code as it was then.
+- `updatedAt` moves on every replace and edit, even one that changes nothing; the description above now says so (docs-drift ticket 01).

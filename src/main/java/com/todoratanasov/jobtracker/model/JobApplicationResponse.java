@@ -49,8 +49,8 @@ public record JobApplicationResponse(
     ) Instant createdAt,
     @Schema(
         requiredMode = Schema.RequiredMode.REQUIRED,
-        description = "When the job application's own fields last changed (UTC), set by the server. "
-            + "Changes to its notes don't count.",
+        description = "When the job application was last replaced (UTC), set by the server. It moves on every replace, "
+            + "even one that changes nothing. Changes to its notes don't count.",
         example = ApiExamples.TIMESTAMP
     ) Instant updatedAt
 ) {

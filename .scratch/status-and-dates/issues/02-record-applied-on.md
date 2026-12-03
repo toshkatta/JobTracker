@@ -38,3 +38,7 @@ The test client and the test-local job application body gain `appliedOn`. The on
 - [x] The existing sortable-fields unit test passes.
 - [x] Every other existing integration test passes after the test client sends `appliedOn`.
 - [x] The OpenAPI `appliedOn` descriptions, the list operation's sortable fields and the README are updated as described.
+
+## Comments
+
+- The sortable-fields whitelist is no longer derived from the response record, and `SortableFieldsTest` no longer exists (commit `70c68d9`). The whitelist is the `SORTABLE_FIELDS` constant in `service/JobApplicationListQuery.java`, which maps `createdAt` and `updatedAt` to the entity's `timestamps.*` explicitly. `JobApplicationApiTest`'s sort tests cover it: `list_canBeSortedByEveryDocumentedField` and `list_withUnknownSortField_returns400`. The ticked boxes above about the sortable-fields unit test describe the code as it was then.

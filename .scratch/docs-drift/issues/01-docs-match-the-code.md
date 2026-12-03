@@ -28,16 +28,17 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The status-and-dates spec and tickets 02 and 03 note that the sortable-fields whitelist is now a constant in `JobApplicationListQuery`, and say which tests cover it.
-- [ ] The status-and-dates spec and the `updatedAt` field descriptions (job application and note responses) say it moves on every update, including one that changes nothing.
-- [ ] `/api/users/me` documents the deleted-user 401 as problem+json, alongside the empty-body 401.
+- [x] The status-and-dates spec and tickets 02 and 03 note that the sortable-fields whitelist is now a constant in `JobApplicationListQuery`, and say which tests cover it.
+- [x] The status-and-dates spec and the `updatedAt` field descriptions (job application and note responses) say it moves on every update, including one that changes nothing.
+- [x] `/api/users/me` documents the deleted-user 401 as problem+json, alongside the empty-body 401.
 - [x] The README example and the `Problem` schema agree with what the server sends about `instance`.
-- [ ] The README API overview lists the public paths outside `/auth/*`.
-- [ ] `CLAUDE.md` and `docs/agents/domain.md` point at where the backend's decisions actually live.
-- [ ] `OpenApiDocsTest` asserts the `/users/me` problem 401 and the `Problem` schema's fields, so the docs can't drift again unnoticed.
+- [x] The README API overview lists the public paths outside `/auth/*`.
+- [x] `CLAUDE.md` and `docs/agents/domain.md` point at where the backend's decisions actually live.
+- [x] `OpenApiDocsTest` asserts the `/users/me` problem 401 and the `Problem` schema's fields, so the docs can't drift again unnoticed.
 
 ## Comments
 
 - Item 4 is done in the response-schema-required ticket 01 commit: `instance` is dropped from the README example and the `Problem` schema, and `OpenApiDocsTest` asserts the schema lists exactly `title`, `status`, `detail` and `errors`. No error response sends `instance`; a probe of every error source confirmed it.
+- Items 1-3, 5 and 6 are done. The `/users/me` 401 now refers to a shared `UnauthorizedOrUserMissing` response: problem+json with the `Problem` schema, plus the `WWW-Authenticate` header that marks Spring Security's empty-body 401. `ResponseMatchesDocs` accepts an empty body only when the response sends that challenge and the docs list the header. The problem+json case is still untested, because no route deletes a **User**. The pointers say there is no `docs/adr/` yet: decisions live in the README's "Design decisions" and the specs, and the folder is created when the first ADR is written.

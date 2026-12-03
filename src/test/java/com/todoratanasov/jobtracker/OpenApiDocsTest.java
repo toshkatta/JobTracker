@@ -51,9 +51,6 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
                 .value(hasItem("#/components/schemas/Problem"))
         )
         .andExpect(jsonPath("$.paths['/api/users/me'].get.tags[0]").value("Users"))
-        .andExpect(
-            jsonPath("$.paths['/api/users/me'].get.responses['401'].$ref").value("#/components/responses/Unauthorized")
-        )
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['200']").exists())
         .andExpect(jsonPath("$.paths['/api/job-applications/{id}'].get.responses['404']").exists())
@@ -64,6 +61,24 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath(NOTE_PUT + ".responses['400']").exists())
         .andExpect(jsonPath(NOTE_PUT + ".responses['404']").exists())
         .andExpect(jsonPath("$.components.schemas.Problem").exists());
+  }
+
+  // GET /users/me answers 401 two ways: Spring Security's empty body with a challenge, and problem+json when the
+  // token's user no longer exists. The second can't be produced in a test, since no route deletes a user.
+  @Test
+  void openApiDocs_describeBothUsersMe401s() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.paths['/api/users/me'].get.responses['401'].$ref")
+                .value("#/components/responses/UnauthorizedOrUserMissing")
+        )
+        .andExpect(
+            jsonPath("$.components.responses.UnauthorizedOrUserMissing.content['application/problem+json'].schema.$ref")
+                .value("#/components/schemas/Problem")
+        )
+        .andExpect(jsonPath("$.components.responses.UnauthorizedOrUserMissing.headers['WWW-Authenticate']").exists())
+        .andExpect(jsonPath("$.components.responses.Unauthorized.headers['WWW-Authenticate']").exists())
+        .andExpect(jsonPath("$.components.responses.Unauthorized.content").doesNotExist());
   }
 
   @Test

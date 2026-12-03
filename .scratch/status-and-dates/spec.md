@@ -57,22 +57,23 @@ There are also no dates at all. A **User** cannot answer "when did I apply?" or 
   - This is a breaking request change: clients that don't send `appliedOn` get 400.
 - **createdAt / updatedAt on job applications**:
   - Schema: new non-null timestamp-with-time-zone columns, both backfilled from the UUIDv7 id timestamp.
-  - The server sets them. `createdAt` is set once on insert and never updatable. `updatedAt` is set on insert and on every update that changes something. Request bodies never carry them.
+  - The server sets them. `createdAt` is set once on insert and never updatable. `updatedAt` is set on insert and moves on every update, even one that changes nothing. Request bodies never carry them.
   - They are returned on the job application response as UTC instants.
 - **updatedAt on notes**:
   - Schema: a new non-null timestamp column, backfilled from the existing `created_at`.
   - It is set on insert and on every change. Note editing (`.scratch/note-editing`) is the first operation that changes a **Note**. It is returned on the note response.
-- **Mechanism for server-set timestamps**: JPA lifecycle callbacks or Spring Data auditing, whichever fits the existing entities more simply. Either way it is invisible to the API. A replace that changes no field does not have to move `updatedAt`, because "updated" means "something changed".
+- **Mechanism for server-set timestamps**: JPA lifecycle callbacks or Spring Data auditing, whichever fits the existing entities more simply. Either way it is invisible to the API. `updatedAt` moves on every replace and edit, even one that changes nothing: the entities touch it unconditionally. A client that wants to keep it still skips the request when nothing changed.
 - **A job application's updatedAt covers only its own fields**: adding, editing or deleting a **Note** does not change it. Clients that want "last activity" can combine both.
 - **Sorting**:
   - The list's default sort becomes `appliedOn` descending, with `id` descending as a tie-breaker, replacing the current `id` default.
   - `appliedOn`, `createdAt` and `updatedAt` become sortable automatically, because the whitelist is derived from the response record's fields. The entity fields must use the same names, which the existing sortable-fields unit test enforces.
+  - _Since commit `70c68d9`: the whitelist is no longer derived. It is the `SORTABLE_FIELDS` constant in `service/JobApplicationListQuery.java`, which maps `createdAt` and `updatedAt` to the entity's `timestamps.*` explicitly. `SortableFieldsTest` was deleted; `JobApplicationApiTest`'s sort tests cover the whitelist instead (`list_canBeSortedByEveryDocumentedField`, `list_withUnknownSortField_returns400`)._
   - The list operation's OpenAPI description, which names the sortable fields, is updated.
 - **Order of work**: statuses first and independent. Then **Applied On**, which changes the request shape and default sort. Then the timestamps, which touch the same response record and migrations.
 
 ## Testing Decisions
 
-- One seam, the HTTP API: new and updated cases in `JobApplicationApiTest` and `NotesApiTest`. The one non-HTTP test is the existing `SortableFieldsTest`, which keeps the response-derived whitelist honest against the entity.
+- One seam, the HTTP API: new and updated cases in `JobApplicationApiTest` and `NotesApiTest`. The one non-HTTP test is the existing `SortableFieldsTest`, which keeps the response-derived whitelist honest against the entity. _(Deleted since; see the note under Sorting.)_
 - The test client and the test-local job application body record gain `appliedOn` (and later `createdAt` and `updatedAt`). Existing create calls send `appliedOn`. Exact-equality assertions on the body record must compare only the fields the request controls, or capture the server-set timestamps first.
 - **Statuses**:
   - Create a job application with `ACCEPTED`, and another with `WITHDRAWN`, then filter by each.
@@ -93,7 +94,7 @@ There are also no dates at all. A **User** cannot answer "when did I apply?" or 
   - `sort=updatedAt,desc` works.
   - Note responses include `updatedAt`, equal to or after `createdAt`.
 - Backfill migrations are covered by Flyway running against the Testcontainers PostgreSQL on every test run. No dedicated migration test with pre-seeded rows is needed.
-- Prior art: `JobApplicationApiTest` (create, list, `list_withUnknownSortField_returns400`), `NotesApiTest`, `SortableFieldsTest`.
+- Prior art: `JobApplicationApiTest` (create, list, `list_withUnknownSortField_returns400`), `NotesApiTest`, `SortableFieldsTest` (deleted since; see the note under Sorting).
 
 ## Out of Scope
 
