@@ -10,9 +10,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
@@ -22,8 +27,11 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   private static final String NOTE_PUT = "$.paths['/api/job-applications/{jobApplicationId}/notes/{noteId}'].put";
 
   private JsonNode componentSchema(String name) throws Exception {
-    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
-    return jsonMapper.readTree(docs).path("components").path("schemas").path(name);
+    return docsRoot().path("components").path("schemas").path(name);
+  }
+
+  private JsonNode docsRoot() throws Exception {
+    return jsonMapper.readTree(mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString());
   }
 
   private static boolean returnsABody(JsonNode operation) {
@@ -66,7 +74,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.components.responses.InvalidRefreshCookie.headers['Set-Cookie']").exists())
         .andExpect(
             jsonPath("$.components.responses.InvalidRefreshCookie.content.*.schema.$ref")
-                .value(hasItem("#/components/schemas/Problem"))
+                .value(hasItem("#/components/schemas/InvalidRefreshCookieProblem"))
         )
         .andExpect(jsonPath("$.paths['/api/users/me'].get.tags[0]").value("Users"))
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
@@ -91,7 +99,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         )
         .andExpect(
             jsonPath("$.components.responses.Unauthorized.content['application/problem+json'].schema.$ref")
-                .value("#/components/schemas/Problem")
+                .value("#/components/schemas/UnauthorizedProblem")
         )
         .andExpect(jsonPath("$.components.responses.Unauthorized.headers['WWW-Authenticate']").exists())
         .andExpect(jsonPath("$.components.responses.UnauthorizedOrUserMissing").doesNotExist());
@@ -100,8 +108,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   // Spring answers 415 wherever it reads a body, so exactly the operations with a request body list it
   @Test
   void openApiDocs_list415OnEveryOperationWithABody_andNowhereElse() throws Exception {
-    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
-    JsonNode root = jsonMapper.readTree(docs);
+    JsonNode root = docsRoot();
     List<JsonNode> operations = root.path("paths").valueStream()
         .flatMap(JsonNode::valueStream)
         .toList();
@@ -117,7 +124,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .allSatisfy(operation -> assertThat(operation.path("responses").has("415")).isFalse());
     JsonNode unsupportedMediaType = root.at("/components/responses/UnsupportedMediaType");
     assertThat(unsupportedMediaType.at("/content/application~1problem+json/schema/$ref").asString())
-        .isEqualTo("#/components/schemas/Problem");
+        .isEqualTo("#/components/schemas/UnsupportedMediaTypeProblem");
     assertThat(unsupportedMediaType.path("headers").has("Accept")).isTrue();
     assertThat(unsupportedMediaType.at("/headers/Accept/schema/example").asString()).doesNotContain("yaml");
   }
@@ -126,8 +133,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   // operations that return one can answer 406; a 204 operation never does (probed on both logouts).
   @Test
   void openApiDocs_list406OnEveryOperationReturningABody_andJsonSuccesses() throws Exception {
-    String docs = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
-    JsonNode root = jsonMapper.readTree(docs);
+    JsonNode root = docsRoot();
     List<JsonNode> operations = root.path("paths").valueStream().flatMap(JsonNode::valueStream).toList();
 
     assertThat(operations).filteredOn(OpenApiDocsTest::returnsABody).isNotEmpty().allSatisfy(operation -> {
@@ -139,7 +145,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .isNotEmpty()
         .allSatisfy(operation -> assertThat(operation.path("responses").has("406")).isFalse());
     assertThat(root.at("/components/responses/NotAcceptable/content/application~1problem+json/schema/$ref").asString())
-        .isEqualTo("#/components/schemas/Problem");
+        .isEqualTo("#/components/schemas/NotAcceptableProblem");
   }
 
   @Test
@@ -198,10 +204,95 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .containsExactlyInAnyOrder("title", "status", "detail", "errors");
     assertThat(problem.path("required").valueStream().map(JsonNode::asString).toList())
         .containsExactlyInAnyOrder("title", "status", "detail");
+    // Each error's own schema carries its values; a generic example here would show on every error's types
+    assertThat(List.of("title", "status", "detail"))
+        .allSatisfy(field -> assertThat(problem.path("properties").path(field).has("example")).isFalse());
     mockMvc.perform(get(ApiPaths.API_DOCS))
         .andExpect(
             jsonPath("$.components.schemas.ProblemFieldError.required").value(containsInAnyOrder("field", "message"))
         );
+  }
+
+  // The front end builds its error fixtures from the generated types, which keep only schema-property const, enum and
+  // example, so each shared error response carries its own schema with the exact title, status and fixed detail
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("errorResponses")
+  void openApiDocs_giveEachErrorResponseItsExactTitleStatusAndDetail(
+      String response,
+      int status,
+      List<String> titles,
+      @Nullable String detail
+  ) throws Exception {
+    JsonNode root = docsRoot();
+    String schemaName = response + "Problem";
+
+    assertThat(
+        root.at("/components/responses/" + response + "/content/application~1problem+json/schema/$ref").asString()
+    )
+        .isEqualTo("#/components/schemas/" + schemaName);
+    JsonNode allOf = root.at("/components/schemas/" + schemaName + "/allOf");
+    assertThat(allOf.size()).isEqualTo(2);
+    assertThat(allOf.at("/0/$ref").asString()).isEqualTo("#/components/schemas/Problem");
+    JsonNode overlay = allOf.at("/1/properties");
+    assertThat(overlay.at("/status/const").asInt()).isEqualTo(status);
+    if (titles.size() == 1) {
+      assertThat(overlay.at("/title/const").asString()).isEqualTo(titles.getFirst());
+    } else {
+      assertThat(overlay.at("/title/enum").valueStream().map(JsonNode::asString).toList())
+          .containsExactlyInAnyOrderElementsOf(titles);
+    }
+    if (detail == null) {
+      assertThat(overlay.at("/detail/const").isMissingNode()).isTrue();
+      assertThat(overlay.at("/detail/example").asString()).isNotBlank();
+    } else {
+      assertThat(overlay.at("/detail/const").asString()).isEqualTo(detail);
+    }
+  }
+
+  static Stream<Arguments> errorResponses() {
+    String authenticationFailed = "Authentication failed";
+    return Stream.of(
+        Arguments.of("BadRequest", 400, List.of("Validation failed", "Invalid sort parameter", "Bad Request"), null),
+        Arguments.of("Unauthorized", 401, List.of(authenticationFailed), null),
+        Arguments.of("InvalidCredentials", 401, List.of(authenticationFailed), "Invalid email or password"),
+        Arguments.of("InvalidRefreshToken", 401, List.of(authenticationFailed), "Invalid refresh token"),
+        Arguments.of("InvalidRefreshCookie", 401, List.of(authenticationFailed), "Invalid refresh token"),
+        Arguments.of("JobApplicationNotFound", 404, List.of("Job application not found"), null),
+        Arguments.of("NoteNotFound", 404, List.of("Job application not found", "Note not found"), null),
+        Arguments.of("EmailConflict", 409, List.of("Email already registered"), null),
+        Arguments.of("UnsupportedMediaType", 415, List.of("Unsupported Media Type"), null),
+        Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null)
+    );
+  }
+
+  // Only the routes that take a noteId can find the job application but not the note
+  @Test
+  void openApiDocs_referNoteRoutesWithANoteIdToNoteNotFound_andTheRestToJobApplicationNotFound() throws Exception {
+    JsonNode root = docsRoot();
+    Map<String, String> notFoundByOperation = new TreeMap<>();
+    root.path("paths").properties().forEach(
+        path -> path.getValue().properties().forEach(operation -> {
+          JsonNode notFound = operation.getValue().at("/responses/404/$ref");
+          if (!notFound.isMissingNode()) {
+            notFoundByOperation.put(operation.getKey() + " " + path.getKey(), notFound.asString());
+          }
+        })
+    );
+
+    String jobApplicationNotFound = "#/components/responses/JobApplicationNotFound";
+    String noteNotFound = "#/components/responses/NoteNotFound";
+    assertThat(notFoundByOperation).containsExactlyInAnyOrderEntriesOf(
+        Map.of(
+            "get /api/job-applications/{id}", jobApplicationNotFound,
+            "put /api/job-applications/{id}", jobApplicationNotFound,
+            "delete /api/job-applications/{id}", jobApplicationNotFound,
+            "get /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound,
+            "post /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound,
+            "put /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound,
+            "delete /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound
+        )
+    );
+    assertThat(root.at("/components/responses/NotFound").isMissingNode()).isTrue();
   }
 
   @Test

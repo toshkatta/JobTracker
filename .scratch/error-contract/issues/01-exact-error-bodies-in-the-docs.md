@@ -51,16 +51,22 @@ Ids and emails in examples reuse the matching `ApiExamples` constants (CODING_ST
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each response in the table has a `<Response>Problem` schema, `allOf` the `Problem` base plus an inline overlay, with the `status`, `title` and `detail` shown.
-- [ ] `NotFound` is gone: job application routes and the note list/create use `JobApplicationNotFound`; note PUT/DELETE use `NoteNotFound`.
-- [ ] `Problem`'s title, status and detail carry no examples.
-- [ ] `GlobalExceptionHandler`, `InvalidRefreshTokenException.toProblem()` and `OpenApiConfig` read the same title and detail constants; Spring's titles come from `HttpStatus` reason phrases.
-- [ ] `OpenApiDocsTest` pins every schema's literal `status`, `title` (const or enum) and fixed `detail` as literals, and checks which response each 404 refers to. The existing tests that expect every 401/406/415 to use `Problem` now expect the matching `<Response>Problem`.
-- [ ] `ResponseMatchesDocs` is not loosened; every existing test passes against the new schemas.
-- [ ] README "Design decisions": the "documented once" bullet says each shared response has its own schema with its exact title (and detail where it never changes), checked against every test response.
+- [x] Each response in the table has a `<Response>Problem` schema, `allOf` the `Problem` base plus an inline overlay, with the `status`, `title` and `detail` shown.
+- [x] `NotFound` is gone: job application routes and the note list/create use `JobApplicationNotFound`; note PUT/DELETE use `NoteNotFound`.
+- [x] `Problem`'s title, status and detail carry no examples.
+- [x] `GlobalExceptionHandler`, `InvalidRefreshTokenException.toProblem()` and `OpenApiConfig` read the same title and detail constants; Spring's titles come from `HttpStatus` reason phrases.
+- [x] `OpenApiDocsTest` pins every schema's literal `status`, `title` (const or enum) and fixed `detail` as literals, and checks which response each 404 refers to. The existing tests that expect every 401/406/415 to use `Problem` now expect the matching `<Response>Problem`.
+- [x] `ResponseMatchesDocs` is not loosened; every existing test passes against the new schemas.
+- [x] README "Design decisions": the "documented once" bullet says each shared response has its own schema with its exact title (and detail where it never changes), checked against every test response.
 
 ## For JobTracker-UI
 
 After this merges, `npm run gen:api` against the running backend gives `components["schemas"]` the ten `<Response>Problem` schemas above, each `Problem & { overlay }`. Path and status types pick them up, so a fake built with `response(401).json(...)` must match. `status` and `title` are literal types everywhere. `detail` is literal only for login ("Invalid email or password") and refresh ("Invalid refresh token"); elsewhere it's a `string` with an `@example`. The app still reads only `response.status` at runtime.
+
+## Comments
+
+- The 401 title and the validation title and detail have no exception class of their own, so they live on `GlobalExceptionHandler` (`AUTHENTICATION_FAILED_TITLE`, `VALIDATION_FAILED_TITLE`, `VALIDATION_FAILED_DETAIL`); `InvalidRefreshTokenException.toProblem()` reads the 401 title from there.
+- Examples for details that change are built by the exception itself (`new JobApplicationNotFoundException(<ApiExamples id>).getMessage()`), so an example can't drift from the format. Spring's 406/415 detail examples are literals.
+- Checked that `ResponseMatchesDocs` enforces the literals: with InvalidCredentials' documented detail changed on purpose, `AuthApiTest.login_failsIdentically_forWrongPasswordAndUnknownEmail` failed against its documented schema.
