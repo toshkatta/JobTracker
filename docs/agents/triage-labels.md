@@ -9,9 +9,9 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
-| (none)                     | `done`               | Implemented and committed                |
+| (none)                     | `done`               | Its pull request merged to `main`        |
 
-`done` is this repo's own addition: set it when a ticket's work is committed, since a local markdown ticket has nothing that closes it.
+`done` is this repo's own addition, because a local file has nothing that closes it. See `issue-tracker.md`, "Done, blockers and reopening".
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
