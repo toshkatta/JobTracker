@@ -8,11 +8,24 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - The spec is `.scratch/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
-- New ticket files go in their own commit, before the commit that implements them
 - Before implementing a ticket, search the other open tickets in `.scratch/` for the schemas, fields and files it touches; overlapping tickets often record facts already checked
-- When a ticket's work is committed, set its `Status:` to `done`
-- When every ticket in a feature is `done`, set the spec's `Status:` to `done` too. Keep the folder; finished specs stay as a record
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+
+## Branches and pull requests
+
+Nothing is committed on `main`. Every change reaches it through a GitHub pull request that is squash-merged, after CI passes on it.
+
+- **A ticket's implementation** goes on its own branch off an up-to-date `main`, named `<feature-slug>/<NN>-<slug>`, the same as its ticket file.
+- **Planning** (specs, new tickets) goes on a branch named `plan/<feature-slug>-<NN>`, never `<feature-slug>/<NN>-…`, which names the ticket's implementation. It merges before the implementation starts.
+- **Retro fixes** after a ticket merges go on `retro/<feature-slug>-<NN>`, one commit per fix, as their own pull request.
+
+## Done, blockers and reopening
+
+A local file has nothing that closes it, so its `Status:` line does the job:
+
+- **Done**: a ticket is done when the pull request that implements it merges to `main`. Set `Status: done` in the last commit of that branch. When every ticket in a feature is `done`, set the spec's `Status:` to `done` too; finished specs stay as a record.
+- **Blocked by**: list tickets in the same feature by number (`03`) and tickets in another feature as `<feature-slug>/NN` (`docs-drift/05`), each followed by its title in parentheses. A ticket is unblocked when every ticket it lists is `done`; start it only then.
+- **Reopening**: when the user changes their mind about something done, set the ticket's `Status:` back to `needs-triage`, or `ready-for-agent` if the change is already clear, and append what changed and why under `## Comments`. Reopen its spec the same way. A change too big to fit the old ticket becomes a new ticket instead, and the old one stays `done`.
 
 ## When a skill says "publish to the issue tracker"
 
