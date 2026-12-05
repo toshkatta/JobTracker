@@ -42,7 +42,7 @@ public class NoteController {
   @Operation(summary = "List the notes of a job application", description = "Oldest first")
   @ApiResponse(responseCode = "200", description = "Your job application's notes")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.JOB_APPLICATION_NOT_FOUND)
   @GetMapping
   public List<NoteResponse> list(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
@@ -54,7 +54,7 @@ public class NoteController {
   @Operation(summary = "Add a note")
   @ApiResponse(responseCode = "201", description = "Note created")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.JOB_APPLICATION_NOT_FOUND)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public NoteResponse create(
@@ -68,7 +68,7 @@ public class NoteController {
   @Operation(summary = "Edit a note", description = "Replaces content and the important flag")
   @ApiResponse(responseCode = "200", description = "Note edited")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOTE_NOT_FOUND)
   @PutMapping("/{noteId}")
   public NoteResponse edit(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
@@ -82,7 +82,7 @@ public class NoteController {
   @Operation(summary = "Delete a note")
   @ApiResponse(responseCode = "204", description = "Deleted")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOTE_NOT_FOUND)
   @DeleteMapping("/{noteId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(

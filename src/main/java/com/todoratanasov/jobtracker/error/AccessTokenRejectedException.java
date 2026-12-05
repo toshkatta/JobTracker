@@ -8,7 +8,9 @@ import org.springframework.security.core.AuthenticationException;
  */
 public class AccessTokenRejectedException extends RuntimeException {
 
+  public static final String DETAIL = "Missing, invalid or expired access token";
+
   public AccessTokenRejectedException(AuthenticationException cause) {
-    super("Missing, invalid or expired access token", cause);
+    super(DETAIL, cause);
   }
 }

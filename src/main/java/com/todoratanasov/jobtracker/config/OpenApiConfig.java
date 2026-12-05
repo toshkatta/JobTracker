@@ -1,6 +1,15 @@
 package com.todoratanasov.jobtracker.config;
 
 import com.todoratanasov.jobtracker.controller.WebAuthController;
+import com.todoratanasov.jobtracker.error.AccessTokenRejectedException;
+import com.todoratanasov.jobtracker.error.EmailAlreadyUsedException;
+import com.todoratanasov.jobtracker.error.GlobalExceptionHandler;
+import com.todoratanasov.jobtracker.error.InvalidCredentialsException;
+import com.todoratanasov.jobtracker.error.InvalidRefreshTokenException;
+import com.todoratanasov.jobtracker.error.InvalidSortException;
+import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
+import com.todoratanasov.jobtracker.error.NoteNotFoundException;
+import com.todoratanasov.jobtracker.model.ApiExamples;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
@@ -23,11 +32,13 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 
 @Configuration
 @OpenAPIDefinition(
@@ -65,7 +76,8 @@ public class OpenApiConfig {
   // Names of the shared responses, as references the controllers can use in @ApiResponse(ref = ...)
   public static final String BAD_REQUEST = "#/components/responses/BadRequest";
   public static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
-  public static final String NOT_FOUND = "#/components/responses/NotFound";
+  public static final String JOB_APPLICATION_NOT_FOUND = "#/components/responses/JobApplicationNotFound";
+  public static final String NOTE_NOT_FOUND = "#/components/responses/NoteNotFound";
   public static final String EMAIL_CONFLICT = "#/components/responses/EmailConflict";
   public static final String INVALID_CREDENTIALS = "#/components/responses/InvalidCredentials";
   public static final String INVALID_REFRESH_TOKEN = "#/components/responses/InvalidRefreshToken";
@@ -73,8 +85,9 @@ public class OpenApiConfig {
   private static final String UNSUPPORTED_MEDIA_TYPE = "#/components/responses/UnsupportedMediaType";
   private static final String NOT_ACCEPTABLE = "#/components/responses/NotAcceptable";
 
-  private static final String PROBLEM_SCHEMA_REF = "#/components/schemas/Problem";
-  private static final String FIELD_ERROR_SCHEMA_REF = "#/components/schemas/ProblemFieldError";
+  private static final String SCHEMAS_PREFIX = "#/components/schemas/";
+  private static final String PROBLEM_SCHEMA_REF = SCHEMAS_PREFIX + "Problem";
+  private static final String FIELD_ERROR_SCHEMA_REF = SCHEMAS_PREFIX + "ProblemFieldError";
 
   private static final List<String> TAG_ORDER = List.of(TAG_AUTH, TAG_USERS, TAG_JOB_APPLICATIONS, TAG_NOTES);
 
@@ -93,12 +106,13 @@ public class OpenApiConfig {
               .required(List.of("field", "message"))
       );
 
+      // The fields every error shares; each response's own schema adds its exact title, status and detail
       components.addSchemas(
           "Problem", new ObjectSchema()
               .description("Error body following RFC 9457 (application/problem+json)")
-              .addProperty("title", new StringSchema().example("Validation failed"))
-              .addProperty("status", new IntegerSchema().example(400))
-              .addProperty("detail", new StringSchema().example("Request validation failed"))
+              .addProperty("title", new StringSchema().description("A short summary of the kind of error"))
+              .addProperty("status", new IntegerSchema().description("The HTTP status code"))
+              .addProperty("detail", new StringSchema().description("What went wrong with this request"))
               .addProperty(
                   "errors", new ArraySchema()
                       .items(new Schema<Object>().$ref(FIELD_ERROR_SCHEMA_REF))
@@ -107,42 +121,81 @@ public class OpenApiConfig {
               .required(List.of("title", "status", "detail"))
       );
 
-      components.addResponses(
-          "BadRequest", problem(
-              "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, "
-                  + "an invalid id and an unknown sort field return a problem without `errors`."
+      addProblem(
+          components, "BadRequest",
+          "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, "
+              + "an invalid id and an unknown sort field return a problem without `errors`. For an invalid id or "
+              + "sort field, the detail names the rejected value.",
+          HttpStatus.BAD_REQUEST,
+          List.of(
+              GlobalExceptionHandler.VALIDATION_FAILED_TITLE,
+              InvalidSortException.TITLE,
+              HttpStatus.BAD_REQUEST.getReasonPhrase()
+          ),
+          exampleDetail(GlobalExceptionHandler.VALIDATION_FAILED_DETAIL)
+      );
+      addProblem(
+          components, "JobApplicationNotFound",
+          "No such job application, or it belongs to another user (the two are deliberately "
+              + "indistinguishable). The detail names the id.",
+          HttpStatus.NOT_FOUND,
+          List.of(JobApplicationNotFoundException.TITLE),
+          exampleDetail(
+              new JobApplicationNotFoundException(UUID.fromString(ApiExamples.JOB_APPLICATION_ID)).getMessage()
           )
       );
-      components.addResponses(
-          "NotFound", problem(
-              "No such resource, or it belongs to another user (the two are deliberately indistinguishable)."
-          )
+      addProblem(
+          components, "NoteNotFound",
+          "No such note or job application, or it belongs to another user (the two are deliberately "
+              + "indistinguishable). The title says which was missing, the detail names its id.",
+          HttpStatus.NOT_FOUND,
+          List.of(JobApplicationNotFoundException.TITLE, NoteNotFoundException.TITLE),
+          exampleDetail(new NoteNotFoundException(UUID.fromString(ApiExamples.NOTE_ID)).getMessage())
       );
-      components.addResponses("EmailConflict", problem("The email is already registered."));
-      components.addResponses("InvalidCredentials", problem("Wrong email or password (the message never says which)."));
-      components.addResponses(
-          "InvalidRefreshToken", problem(
-              "The refresh token is unknown, expired, or was already used. Reusing a used token "
-                  + "revokes its whole token family."
-          )
+      addProblem(
+          components, "EmailConflict", "The email is already registered. The detail names it.",
+          HttpStatus.CONFLICT,
+          List.of(EmailAlreadyUsedException.TITLE),
+          exampleDetail(new EmailAlreadyUsedException(ApiExamples.EMAIL).getMessage())
+      );
+      addProblem(
+          components, "InvalidCredentials", "Wrong email or password (the message never says which).",
+          HttpStatus.UNAUTHORIZED,
+          List.of(GlobalExceptionHandler.AUTHENTICATION_FAILED_TITLE),
+          fixedDetail(InvalidCredentialsException.DETAIL)
+      );
+      addProblem(
+          components, "InvalidRefreshToken",
+          "The refresh token is unknown, expired, or was already used. Reusing a used token "
+              + "revokes its whole token family.",
+          HttpStatus.UNAUTHORIZED,
+          List.of(GlobalExceptionHandler.AUTHENTICATION_FAILED_TITLE),
+          fixedDetail(InvalidRefreshTokenException.DETAIL)
       );
 
-      ApiResponse invalidRefreshCookie = problem(
+      ApiResponse invalidRefreshCookie = addProblem(
+          components, "InvalidRefreshCookie",
           "The refresh_token cookie is missing, unknown, expired, or was already used. Reusing a used token "
-              + "revokes its whole token family. The cookie is cleared, so send the user to the login screen."
+              + "revokes its whole token family. The cookie is cleared, so send the user to the login screen.",
+          HttpStatus.UNAUTHORIZED,
+          List.of(GlobalExceptionHandler.AUTHENTICATION_FAILED_TITLE),
+          fixedDetail(InvalidRefreshTokenException.DETAIL)
       );
       invalidRefreshCookie.addHeaderObject(
           HttpHeaders.SET_COOKIE, new Header()
               .description(WebAuthController.CLEARED_SET_COOKIE_DESCRIPTION)
               .schema(new StringSchema())
       );
-      components.addResponses("InvalidRefreshCookie", invalidRefreshCookie);
 
       // The users/me case is untested: no route deletes a user, so no test can produce it
-      ApiResponse unauthorized = problem(
+      ApiResponse unauthorized = addProblem(
+          components, "Unauthorized",
           "Missing, invalid or expired access token. On /users/me, a valid token whose user no longer exists "
-              + "gets the same body, without the WWW-Authenticate header. Either way, send the user to the "
-              + "login screen."
+              + "gets the same title, with a detail naming the user and without the WWW-Authenticate header. "
+              + "Either way, send the user to the login screen.",
+          HttpStatus.UNAUTHORIZED,
+          List.of(GlobalExceptionHandler.AUTHENTICATION_FAILED_TITLE),
+          exampleDetail(AccessTokenRejectedException.DETAIL)
       );
       unauthorized.addHeaderObject(
           HttpHeaders.WWW_AUTHENTICATE, new Header()
@@ -155,20 +208,26 @@ public class OpenApiConfig {
                       .example("Bearer resource_metadata=\"https://example.com/.well-known/oauth-protected-resource\"")
               )
       );
-      components.addResponses("Unauthorized", unauthorized);
 
-      ApiResponse unsupportedMediaType = problem("The request body's Content-Type isn't one this route reads.");
+      ApiResponse unsupportedMediaType = addProblem(
+          components, "UnsupportedMediaType",
+          "The request body's Content-Type isn't one this route reads. The detail names it.",
+          HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+          List.of(HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase()),
+          exampleDetail("Content-Type 'text/plain;charset=UTF-8' is not supported.")
+      );
       unsupportedMediaType.addHeaderObject(
           HttpHeaders.ACCEPT, new Header()
               .description("The media types this route reads")
               .schema(new StringSchema().example("application/json, application/*+json"))
       );
-      components.addResponses("UnsupportedMediaType", unsupportedMediaType);
-      components.addResponses(
-          "NotAcceptable", problem(
-              "The Accept header asks for a media type this route can't send. Responses are JSON; ask for "
-                  + "application/json, or send no Accept header."
-          )
+      addProblem(
+          components, "NotAcceptable",
+          "The Accept header asks for a media type this route can't send. Responses are JSON; ask for "
+              + "application/json, or send no Accept header.",
+          HttpStatus.NOT_ACCEPTABLE,
+          List.of(HttpStatus.NOT_ACCEPTABLE.getReasonPhrase()),
+          exampleDetail("Acceptable representations: [application/json, application/*+json].")
       );
     };
   }
@@ -224,14 +283,52 @@ public class OpenApiConfig {
         .orElse(TAG_ORDER.size());
   }
 
-  private static ApiResponse problem(String description) {
-    return new ApiResponse()
+  /**
+   * Adds the response and its own schema: the shared Problem fields, plus an inline overlay with the exact status and
+   * title(s), and the detail as a constant where it never changes. Clients that generate types keep only
+   * schema-property const, enum and example, so the values go on the schema rather than on the response. The overlay
+   * stays inline because a named one would be a second component that the docs check closes to its own fields.
+   */
+  private static ApiResponse addProblem(
+      Components components,
+      String name,
+      String description,
+      HttpStatus status,
+      List<String> titles,
+      Schema<String> detail
+  ) {
+    StringSchema title = new StringSchema();
+    if (titles.size() == 1) {
+      title._const(titles.getFirst());
+    } else {
+      title._enum(titles);
+    }
+    Schema<Object> overlay = new ObjectSchema()
+        .addProperty("status", new IntegerSchema()._const(status.value()))
+        .addProperty("title", title)
+        .addProperty("detail", detail);
+    String schemaName = name + "Problem";
+    components.addSchemas(
+        schemaName, new Schema<Object>().allOf(List.of(new Schema<Object>().$ref(PROBLEM_SCHEMA_REF), overlay))
+    );
+
+    ApiResponse response = new ApiResponse()
         .description(description)
         .content(
             new Content().addMediaType(
                 org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                new MediaType().schema(new Schema<Object>().$ref(PROBLEM_SCHEMA_REF))
+                new MediaType().schema(new Schema<Object>().$ref(SCHEMAS_PREFIX + schemaName))
             )
         );
+    components.addResponses(name, response);
+    return response;
+  }
+
+  private static Schema<String> fixedDetail(String detail) {
+    return new StringSchema()._const(detail);
+  }
+
+  private static Schema<String> exampleDetail(String example) {
+    return new StringSchema().example(example);
   }
 }

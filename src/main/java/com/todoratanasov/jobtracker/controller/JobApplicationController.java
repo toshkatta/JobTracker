@@ -70,7 +70,7 @@ public class JobApplicationController {
   @Operation(summary = "Get one of your job applications")
   @ApiResponse(responseCode = "200", description = "The job application")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.JOB_APPLICATION_NOT_FOUND)
   @GetMapping("/{id}")
   public JobApplicationResponse get(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
@@ -106,7 +106,7 @@ public class JobApplicationController {
   @Operation(summary = "Replace one of your job applications", description = "All fields are overwritten.")
   @ApiResponse(responseCode = "200", description = "The updated job application")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.JOB_APPLICATION_NOT_FOUND)
   @PutMapping("/{id}")
   public JobApplicationResponse replace(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
@@ -119,7 +119,7 @@ public class JobApplicationController {
   @Operation(summary = "Delete one of your job applications", description = "Its notes are deleted too.")
   @ApiResponse(responseCode = "204", description = "Deleted")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
-  @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+  @ApiResponse(responseCode = "404", ref = OpenApiConfig.JOB_APPLICATION_NOT_FOUND)
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(

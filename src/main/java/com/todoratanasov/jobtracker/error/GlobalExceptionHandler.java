@@ -19,6 +19,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+  /** The title of every 401, whatever was rejected; the detail says what. */
+  public static final String AUTHENTICATION_FAILED_TITLE = "Authentication failed";
+  public static final String VALIDATION_FAILED_TITLE = "Validation failed";
+  public static final String VALIDATION_FAILED_DETAIL = "Request validation failed";
+
   record FieldViolation(String field, String message) {
   }
 
@@ -38,8 +43,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         )
         .toList();
 
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
-    problem.setTitle("Validation failed");
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, VALIDATION_FAILED_DETAIL);
+    problem.setTitle(VALIDATION_FAILED_TITLE);
     problem.setProperty("errors", errors);
 
     return handleExceptionInternal(ex, problem, headers, status, request);
@@ -48,28 +53,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(JobApplicationNotFoundException.class)
   public ProblemDetail handleNotFound(JobApplicationNotFoundException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-    problem.setTitle("Job application not found");
+    problem.setTitle(JobApplicationNotFoundException.TITLE);
     return problem;
   }
 
   @ExceptionHandler(NoteNotFoundException.class)
   public ProblemDetail handleNoteNotFound(NoteNotFoundException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-    problem.setTitle("Note not found");
+    problem.setTitle(NoteNotFoundException.TITLE);
     return problem;
   }
 
   @ExceptionHandler(InvalidSortException.class)
   public ProblemDetail handleInvalidSort(InvalidSortException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-    problem.setTitle("Invalid sort parameter");
+    problem.setTitle(InvalidSortException.TITLE);
     return problem;
   }
 
   @ExceptionHandler(EmailAlreadyUsedException.class)
   public ProblemDetail handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-    problem.setTitle("Email already registered");
+    problem.setTitle(EmailAlreadyUsedException.TITLE);
     return problem;
   }
 
@@ -98,7 +103,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static ProblemDetail authenticationFailed(String detail) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail);
-    problem.setTitle("Authentication failed");
+    problem.setTitle(AUTHENTICATION_FAILED_TITLE);
     return problem;
   }
 }
