@@ -44,6 +44,8 @@ Before recording a gap between the docs and the server as unreachable, probe for
 
 To see how the behaviour was before a change, revert the main-code change for one probe run, then restore it.
 
+MockMvc has no servlet container, so it never shows the `/error` forward, Spring Security's firewall answer to a malformed URL, or Tomcat's own answers. Probe those from a temporary method in `UnexpectedErrorApiTest`, which runs a real server and sends requests with `HttpClient`.
+
 A controller in `src/test` sits in the app's package, so `WebConfig` maps it under `/api` like the real ones. Map it without the prefix and request `ApiPaths.API_PREFIX + path`.
 
 ## The running app
