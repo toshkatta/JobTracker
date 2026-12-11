@@ -7,7 +7,7 @@
 -->
 <module name="Checker">
   <property name="severity" value="error"/>
-  <property name="fileExtensions" value="java"/>
+  <property name="fileExtensions" value="java,properties"/>
 
   <!-- The Spring Boot entry point only has a static main method, but Spring needs to instantiate it. -->
   <module name="SuppressionSingleFilter">
@@ -28,6 +28,11 @@
   </module>
 
   <module name="NewlineAtEndOfFile"/>
+  <!-- The formatter wraps Java at 120 columns; nothing wraps the comments in properties files, so this checks them. -->
+  <module name="LineLength">
+    <property name="fileExtensions" value="properties"/>
+    <property name="max" value="120"/>
+  </module>
   <module name="FileTabCharacter"/>
 
   <module name="TreeWalker">
