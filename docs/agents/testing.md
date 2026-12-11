@@ -13,6 +13,12 @@ Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring con
 - Run `./mvnw verify` once, when the change is finished, not after every step.
 - Read the outcome from the console: drop `-q`, which prints nothing on success, and grep `Tests run:|FAIL`. `target/surefire-reports/` keeps the reports of deleted test classes until `./mvnw clean`, failures included.
 
+## Proving a new test red
+
+Run each new test on its own (`-Dtest='LoginRateLimitApiTest#login_fourthFromOneAddress_returns429WithRetryAfter'`) to see it fail without the change. Tests that share a Spring context share its state (rate-limit counts, rows), so in a batch a test can fail only because another ran first.
+
+A change that is only a setting is undone for one run by passing the old value to Maven (`-Dserver.forward-headers-strategy=none`), which overrides the properties files; no file edit to restore.
+
 # Probing what the server really sends
 
 Before writing a framework behaviour into a ticket, a spec or the API docs (a header, a status, a body shape), see it in a real response. Framework defaults change between versions: Spring Security 7's Bearer challenge carries a `resource_metadata` parameter that older versions didn't send.
