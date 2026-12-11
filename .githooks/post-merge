@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# After main is pulled, rebuilds and restarts the API container if it is running (README, "Option 1"), so a developer
+# working on a client always has the merged version. Enable once per clone: git config core.hooksPath .githooks
+# A merge that changes nothing in the image (tickets, specs, docs: see .dockerignore) builds from cache and leaves the
+# container as it is. The exit status is always 0: a post-merge hook can't undo the pull.
+set -uo pipefail
+
+[[ "$(git symbolic-ref --short -q HEAD)" == "main" ]] || exit 0
+command -v docker > /dev/null 2>&1 || exit 0
+# Prints nothing when the container is stopped or was never started, and when Docker isn't running
+[[ -n "$(docker compose ps --status running --quiet app 2> /dev/null)" ]] || exit 0
+
+echo "post-merge: main changed, so rebuilding the running API (the old container serves until the new image is ready)"
+
+# Build first, so the running container is untouched while the image builds and if the build fails
+if ! docker compose --profile app build app; then
+  echo "post-merge: the build failed, so the API is still on the previous version." >&2
+  echo "post-merge: retry with: docker compose --profile app up -d --build" >&2
+  exit 0
+fi
+
+# --wait waits for the health check, so a new container that never comes up is reported instead of passing silently
+if ! docker compose --profile app up -d --wait; then
+  echo "post-merge: the new container didn't come up healthy, so the API may be down." >&2
+  echo "post-merge: see why with: docker compose logs app" >&2
+fi
+exit 0
