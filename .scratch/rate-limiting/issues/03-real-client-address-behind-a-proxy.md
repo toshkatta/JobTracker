@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Rate-limit login per client address)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `server.forward-headers-strategy=native` in `application.properties`, with a comment saying why
 - [x] `OpenApiDocsTest` and the rest of the suite still pass. The setting also makes Tomcat honour `X-Forwarded-Proto` and `X-Forwarded-Host`, which change absolute URLs the app builds

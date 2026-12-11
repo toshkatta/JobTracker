@@ -64,8 +64,8 @@ class ProxiedLoginRateLimitApiTest extends AbstractIntegrationTest {
     assertThat(loginForwardedFor("203.0.113.12", email)).isEqualTo(200);
   }
 
-  // The proxy appends the address it saw to whatever X-Forwarded-For the client sent, so only the rightmost entry is
-  // the client's real address
+  // The proxy appends the address it saw to whatever X-Forwarded-For the client sent, so Tomcat takes the rightmost
+  // entry that isn't itself a trusted proxy. The last login shows the count is the client's, not the proxy's.
   @Test
   void login_withAddressesTheClientPrepends_getsNoFreshCount() throws Exception {
     String email = registerUser();
@@ -74,5 +74,6 @@ class ProxiedLoginRateLimitApiTest extends AbstractIntegrationTest {
     }
 
     assertThat(loginForwardedFor("198.51.100.4, 203.0.113.13", email)).isEqualTo(429);
+    assertThat(loginForwardedFor("203.0.113.14", email)).isEqualTo(200);
   }
 }
