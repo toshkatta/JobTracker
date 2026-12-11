@@ -15,6 +15,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RefreshTokenService {
@@ -63,6 +64,15 @@ public class RefreshTokenService {
   public void revokeTokenFamily(String rawToken) {
     repository.findByTokenHash(hashToken(rawToken))
         .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), Instant.now()));
+  }
+
+  /**
+   * Deletes every family whose newest token expired at or before {@code now}, the same boundary as
+   * {@link RefreshToken#isExpired}. Returns how many rows it deleted.
+   */
+  @Transactional
+  public int deleteExpiredFamilies(Instant now) {
+    return repository.deleteExpiredFamilies(now);
   }
 
   /** A used token came back: assume it was stolen and revoke the whole family. */

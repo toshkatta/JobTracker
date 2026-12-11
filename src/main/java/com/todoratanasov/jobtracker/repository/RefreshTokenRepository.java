@@ -24,4 +24,17 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
   @Modifying(clearAutomatically = true)
   @Query("update RefreshToken t set t.revokedAt = :now where t.familyId = :familyId and t.revokedAt is null")
   int revokeFamily(UUID familyId, Instant now);
+
+  /**
+   * Deletes whole families, never single tokens: Token Reuse detection needs a used token's row for as long as a newer
+   * token of its family can still be used.
+   */
+  @Modifying(clearAutomatically = true)
+  @Query(
+    """
+        delete from RefreshToken t where t.familyId in (
+          select f.familyId from RefreshToken f group by f.familyId having max(f.expiresAt) <= :now
+        )"""
+  )
+  int deleteExpiredFamilies(Instant now);
 }
