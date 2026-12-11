@@ -1,0 +1,28 @@
+# 01: Rebuild the Docker API after pulling main
+
+**What to build:** A developer who runs the API in Docker (README, "Option 1") while working on a client gets the merged version without rebuilding by hand: pulling `main` rebuilds the image and restarts the container. A `post-merge` hook in `.githooks/` does it, next to the existing `pre-commit` hook, so it reaches every clone that has run `git config core.hooksPath .githooks`. It does nothing for anyone not running the Docker API, and nothing on any branch but `main`.
+
+API clients see no change.
+
+**Blocked by:** none
+
+**Status:** ready-for-agent
+
+- [ ] `.githooks/post-merge` (executable, `#!/usr/bin/env bash`): on `main` only (`git symbolic-ref --short HEAD`), and only when the API container is running (`docker compose ps --status running --quiet app` prints an id), runs `docker compose --profile app up -d --build`. Without Docker installed or running, it does nothing
+- [ ] It prints one line before the build saying why it is rebuilding, so the wait after `git pull` isn't a mystery. If the build or start fails, it prints that the API is still on the previous version and the command to retry, and exits 0: a `post-merge` hook's status can't undo the pull anyway
+- [ ] README, "Option 1": a sentence saying that with the hooks enabled, pulling `main` rebuilds and restarts a running API container; "Run the tests": the sentence about `.githooks/` mentions both hooks
+- [ ] Checked by hand, each with the hooks enabled:
+  - API container running, on `main`, `git pull` brings in a commit that changes `src/`: the image is rebuilt and the container recreated (a new container id), and `/actuator/health` answers `UP` afterwards. While the image builds, the old container still answers `/actuator/health`, so the API is down only while the new one starts
+  - the same with a commit that changes only `.scratch/` or `*.md` (both in `.dockerignore`): every layer is cached, so the container is not recreated and the API keeps serving
+  - on a feature branch, `git pull origin main`: nothing is rebuilt
+  - API container stopped (`docker compose stop app`): `git pull` on `main` rebuilds nothing and doesn't start it
+  - `git pull` with nothing new: the hook doesn't run
+
+## Comments
+
+Written on 2026-12-11. The developer chose rebuilding on `git pull` over a timer that polls GitHub and rebuilds from a separate checkout: merges here are followed by a pull of `main` anyway (by the developer, or at the start of the next ticket), and a timer adds moving parts and can restart the API in the middle of a client's test run.
+
+Probed while writing it, with git 2.x and Docker Compose 5.8.0:
+
+- `post-merge` runs after a `git pull` that fast-forwards, and after `git pull --rebase` that fast-forwards; not after a pull with nothing new. It also runs on a feature branch when `main` is pulled into it, hence the branch check. Its working directory is the top of the work tree, so `docker compose` finds `docker-compose.yaml`.
+- `docker compose ps --status running --quiet app` prints the container id of a running `app` service without `--profile app`, and prints nothing (exit 0) once it is stopped.
