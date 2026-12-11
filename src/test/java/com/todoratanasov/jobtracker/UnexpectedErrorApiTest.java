@@ -70,10 +70,13 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
   @LocalServerPort
   private int port;
 
-  @Autowired
-  private ResponseMatchesDocs responseMatchesDocs;
-
+  private final ResponseMatchesDocs responseMatchesDocs;
   private final HttpClient httpClient = HttpClient.newHttpClient();
+
+  @Autowired
+  UnexpectedErrorApiTest(ResponseMatchesDocs responseMatchesDocs) {
+    this.responseMatchesDocs = responseMatchesDocs;
+  }
 
   /** Throws before Spring MVC runs, so the exception reaches the servlet container, which forwards it to /error. */
   @TestConfiguration
