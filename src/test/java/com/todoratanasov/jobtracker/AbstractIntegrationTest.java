@@ -155,9 +155,14 @@ abstract class AbstractIntegrationTest {
         {"email": "%s", "password": "%s"}""".formatted(email, password);
   }
 
+  /** An email no user has yet. */
+  protected static String newEmail() {
+    return UUID.randomUUID() + "@example.com";
+  }
+
   /** Registers a new user with {@link #PASSWORD} and returns their email. */
   protected String registerUser() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
     register(email);
     return email;
   }
@@ -173,7 +178,7 @@ abstract class AbstractIntegrationTest {
   }
 
   protected TestUser registerAndLogin() throws Exception {
-    return registerAndLogin(UUID.randomUUID() + "@example.com");
+    return registerAndLogin(newEmail());
   }
 
   /** Registers a user with this email (as typed) and {@link #PASSWORD}, then logs them in. */

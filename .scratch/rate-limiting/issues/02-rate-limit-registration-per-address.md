@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Rate-limit login per client address)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `app.rate-limit.register.requests` and `.period`, defaults 10 per `PT1H`, with a high limit in `application-test.properties` as for login
 - [x] The interceptor covers `POST /api/auth/register` with the register bucket. The register operation references the shared `TooManyRequests` response
