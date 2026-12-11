@@ -22,7 +22,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Controllers translate HTTP only.** They read the user with `AuthenticatedUser.id(jwt)`, validate the body with `@Valid`, call one service method, and return a response record. They never call a repository and never contain business rules.
 - **Services own the logic and the transaction.** Put `@Transactional` on the public service method the controller calls, and `@Transactional(readOnly = true)` on reads. Spring applies `@Transactional` through a proxy, so on a `private` method, or on a method called from inside the same class, it does nothing.
-- **Dependencies come in through the constructor**, held in `private final` fields. Field `@Autowired` is for test base classes only.
+- **Dependencies come in through the constructor**, held in `private final` fields.
 - **Entities stay inside the service.** Controllers return records from `model/`, built with a static `from(entity)` factory, so changing the database never changes the API by accident.
 - **Every query on user data includes the owner** (`findByIdAndOwnerId`). When the data is missing or belongs to someone else, throw a not-found exception, which becomes a 404 (see README _Design decisions_). Services load one owned record through `OwnedLookup`, which does both.
 - **Entities have a `protected` no-argument constructor for JPA**, a public constructor that takes the required fields, and getters. Changes go through methods named for what they mean (`revoke()`, `rename(...)`) rather than generic setters.
@@ -34,6 +34,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
 - **Settings come from configuration** when a deployment may change them (`@ConfigurationProperties` such as `JwtProperties`: lifetimes, URLs, page sizes), never from literals in main code. A value that must stay the same in every deployment, such as a password-hash parameter that stored hashes depend on, is a named constant. Secrets come from environment variables, never from a committed properties file.
+- **A setting only an annotation reads** (`@Scheduled(cron = "${…}")`) stays a plain property, not in a `@ConfigurationProperties` record: Spring resolves and checks it at startup.
 - **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.
 
 ## Errors and API docs
