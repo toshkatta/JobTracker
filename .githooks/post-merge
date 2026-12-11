@@ -10,7 +10,8 @@ command -v docker > /dev/null 2>&1 || exit 0
 # Prints nothing when the container is stopped or was never started, and when Docker isn't running
 [[ -n "$(docker compose ps --status running --quiet app 2> /dev/null)" ]] || exit 0
 
-echo "post-merge: main changed and the API container is running, so rebuilding it; the old one serves until the build is done"
+echo "post-merge: main changed and the API container is running, so rebuilding its image; the old container serves until"
+echo "post-merge: the build is done, and is replaced only if the image changed"
 
 # Build first, so the running container is untouched while the image builds and if the build fails
 if ! docker compose --profile app build app; then
