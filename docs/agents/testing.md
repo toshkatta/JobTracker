@@ -67,6 +67,30 @@ A probe against a real server leaves that one alone:
 - Start your own on a free port: the built jar from the repo root (so it reads `.env`) with `--server.port=8091`, after `ss -ltn | grep ':809'` shows the port free. On 8081 your server fails to bind, and your health check and probes answer from the developer's API.
 - The jar shares the developer's database, so delete any rows a probe creates. When only the status matters, send an invalid body: a `400` still counts against the rate limits and creates no row.
 
+## A second Docker stack
+
+To check the image, Compose or a git hook without touching the developer's stack, run a second Compose project beside it. An override file clears what would clash (the fixed `container_name`, both published ports) and gives the app port 8092:
+
+```yaml
+# override.yaml, in the scratchpad
+services:
+  db:
+    container_name: jt-probe-db
+    ports: !reset []
+    volumes: !reset []
+  app:
+    ports: !override
+      - "127.0.0.1:8092:8081"
+```
+
+```bash
+export COMPOSE_PROJECT_NAME=jt-probe COMPOSE_FILE=docker-compose.yaml:<scratchpad>/override.yaml
+docker compose --profile app up -d --build --wait    # its own empty database; the API on 8092
+docker compose --profile app down -v --rmi local     # remove it all afterwards
+```
+
+The two variables reach every `docker compose` run from that shell, a git hook's included. To drive a hook through `git pull`, push commits from one clone to a throwaway bare origin (`git clone --bare . origin.git`) and pull them into another with the hooks enabled. Point the origin's `HEAD` at `main` first (`git -C origin.git symbolic-ref HEAD refs/heads/main`): a bare clone's `HEAD` is the branch checked out here, and the clones would start on it.
+
 ## What ships in production
 
 - The production classpath is the packaged jar's `BOOT-INF/lib`, which settles what a library or converter the tests see is also there:
