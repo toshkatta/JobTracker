@@ -8,7 +8,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 
 ## Features
 
-- **Authentication**: registration and login with BCrypt-hashed passwords, short-lived JWT access tokens and rotating refresh tokens with theft detection (see [Design decisions](#design-decisions))
+- **Authentication**: registration and login with Argon2id-hashed passwords, short-lived JWT access tokens and rotating refresh tokens with theft detection (see [Design decisions](#design-decisions))
 - **Job applications**: full CRUD with filtering by status, sorting and pagination
 - **Notes**: notes attached to each job application, with an "important" flag
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
@@ -182,7 +182,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Refresh token rotation with reuse detection.** Refresh tokens are random 256-bit values stored only as SHA-256 hashes. Each is single-use. Presenting an already-used token revokes the whole token family, because it signals theft. Logout revokes the family.
 - **Browsers get the refresh token in a cookie, mobile clients in the body.** A mobile app can keep the refresh token in the platform's secure storage. A browser app has nowhere to keep it that JavaScript can't read, so one injected script could steal a 7-day credential. The `/auth/web/*` endpoints therefore set it in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `Path=/api/auth/web`, and return only the short-lived access token in the body, which the app keeps in memory. Both variants issue tokens through the same `AuthService`; only the transport differs.
 - **No CORS or CSRF configuration.** Browser clients call the API same-origin (through a reverse proxy or dev-server proxy), so no CORS rules are needed, and that is what makes `SameSite=Strict` workable. CSRF protection stays disabled because the cookie is only sent same-site and only to `/api/auth/web/*`, where the most a forged request could do is refresh tokens (whose response it cannot read) or log the user out.
-- **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs a BCrypt comparison so response times match.
+- **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs an Argon2id comparison so response times match.
 - **Stateless access tokens.** Access tokens live 15 minutes and are validated without a database lookup.
 - **UUIDv7 primary keys** are not guessable and, being time-ordered, keep database indexes efficient.
 - **Sorting is whitelisted** to an explicit list of fields, so clients can't sort by arbitrary entity fields, and a new response field isn't sortable until someone adds it.

@@ -11,9 +11,11 @@ public record RegisterRequest(
         example = ApiExamples.EMAIL
     ) @NotBlank @Email @Size(max = 255) String email,
     @Schema(
-        description = "A strong password between 8 and 72 characters",
+        description = "A strong password between 8 and 128 characters",
         format = "password",
+        minLength = 8,
+        maxLength = 128,
         example = ApiExamples.PASSWORD
-    ) @NotBlank @Size(min = 8, max = 72) String password
+    ) @NotBlank @PasswordLength(min = 8, max = 128) String password
 ) {
 }

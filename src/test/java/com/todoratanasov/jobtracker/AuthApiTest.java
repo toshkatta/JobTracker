@@ -37,6 +37,67 @@ public class AuthApiTest extends AbstractIntegrationTest {
     );
   }
 
+  private ResultActions postRegister(String email, String password) throws Exception {
+    return mockMvc.perform(
+        post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, password))
+    );
+  }
+
+  private ResultActions postLogin(String email, String password) throws Exception {
+    return mockMvc.perform(
+        post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, password))
+    );
+  }
+
+  private void assertRejectsThePassword(ResultActions result) throws Exception {
+    ErrorBody error = readBody(result.andExpect(status().isBadRequest()), ErrorBody.class);
+    assertThat(error.errors()).extracting(FieldErrorBody::field).containsExactly("password");
+  }
+
+  @Test
+  void register_withAPasswordOver72Bytes_registersAndLogsIn() throws Exception {
+    String email = UUID.randomUUID() + "@example.com";
+    String password = "é".repeat(37);
+
+    postRegister(email, password).andExpect(status().isCreated());
+    postLogin(email, password).andExpect(status().isOk());
+  }
+
+  @Test
+  void register_countsThePasswordInCodePoints_upTo128() throws Exception {
+    postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(128)).andExpect(status().isCreated());
+    assertRejectsThePassword(postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(129)));
+  }
+
+  @Test
+  void register_countsThePasswordInCodePoints_from8() throws Exception {
+    postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(8)).andExpect(status().isCreated());
+    assertRejectsThePassword(postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(7)));
+  }
+
+  // 128 decomposed "é" are 256 code points as sent and 128 after NFC
+  @Test
+  void register_countsThePasswordAfterNfcNormalization() throws Exception {
+    postRegister(UUID.randomUUID() + "@example.com", "e\u0301".repeat(128)).andExpect(status().isCreated());
+  }
+
+  @Test
+  void login_matchesADecomposedPassword_typedPrecomposed() throws Exception {
+    String email = UUID.randomUUID() + "@example.com";
+
+    postRegister(email, "Cafe\u0301-qwe-123").andExpect(status().isCreated());
+    postLogin(email, "Caf\u00e9-qwe-123").andExpect(status().isOk());
+  }
+
+  @Test
+  void login_verifiesTheWholePassword() throws Exception {
+    String email = UUID.randomUUID() + "@example.com";
+    String password = "a".repeat(127);
+
+    postRegister(email, password + "b").andExpect(status().isCreated());
+    postLogin(email, password + "c").andExpect(status().isUnauthorized());
+  }
+
   @Test
   void register_withDuplicateEmail_returns409() throws Exception {
     String body = credentials(UUID.randomUUID() + "@example.com", PASSWORD);
