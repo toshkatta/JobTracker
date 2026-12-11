@@ -32,7 +32,8 @@ public class WebConfig implements WebMvcConfigurer {
     );
   }
 
-  // Login and web login check the same password, so they share one limiter and one count per address
+  // Login and web login check the same password, so they share one limiter and one count per address.
+  // Registration has its own, so signing up never uses up anyone's logins.
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
     registry.addInterceptor(new RateLimitInterceptor(new AddressRateLimiter(rateLimitProperties.login())))
@@ -40,6 +41,8 @@ public class WebConfig implements WebMvcConfigurer {
             ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.LOGIN,
             ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN
         );
+    registry.addInterceptor(new RateLimitInterceptor(new AddressRateLimiter(rateLimitProperties.register())))
+        .addPathPatterns(ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REGISTER);
   }
 
   // springdoc brings jackson-dataformat-yaml for /docs.yaml, and Spring registers a YAML converter whenever it is

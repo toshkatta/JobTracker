@@ -11,8 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 // An hour's period, so no token refills while a test runs. The tests share one context, and with it the buckets, so
 // each test sends from its own addresses.
@@ -36,17 +34,6 @@ class LoginRateLimitApiTest extends AbstractIntegrationTest {
 
   private ResultActions webLogin(String address, String email, String password) throws Exception {
     return mockMvc.perform(from(address, post(WEB_LOGIN_URL)).content(credentials(email, password)));
-  }
-
-  private static MockHttpServletRequestBuilder from(String address, MockHttpServletRequestBuilder request) {
-    return request.contentType(MediaType.APPLICATION_JSON).with(remoteAddress(address));
-  }
-
-  private static RequestPostProcessor remoteAddress(String address) {
-    return request -> {
-      request.setRemoteAddr(address);
-      return request;
-    };
   }
 
   /** Logs in from this address until the limit of 3 is used up. */

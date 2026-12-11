@@ -20,6 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -131,6 +133,18 @@ abstract class AbstractIntegrationTest {
         .contains("Max-Age=0;");
   }
 
+  /** A JSON request sent from this client address, which the rate limits count by. */
+  protected static MockHttpServletRequestBuilder from(String address, MockHttpServletRequestBuilder request) {
+    return request.contentType(MediaType.APPLICATION_JSON).with(remoteAddress(address));
+  }
+
+  private static RequestPostProcessor remoteAddress(String address) {
+    return request -> {
+      request.setRemoteAddr(address);
+      return request;
+    };
+  }
+
   protected static String refreshTokenJson(String refreshToken) {
     return """
         {"refreshToken": "%s"}""".formatted(refreshToken);
@@ -141,9 +155,14 @@ abstract class AbstractIntegrationTest {
         {"email": "%s", "password": "%s"}""".formatted(email, password);
   }
 
+  /** An email no user has yet. */
+  protected static String newEmail() {
+    return UUID.randomUUID() + "@example.com";
+  }
+
   /** Registers a new user with {@link #PASSWORD} and returns their email. */
   protected String registerUser() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
     register(email);
     return email;
   }
@@ -159,7 +178,7 @@ abstract class AbstractIntegrationTest {
   }
 
   protected TestUser registerAndLogin() throws Exception {
-    return registerAndLogin(UUID.randomUUID() + "@example.com");
+    return registerAndLogin(newEmail());
   }
 
   /** Registers a user with this email (as typed) and {@link #PASSWORD}, then logs them in. */

@@ -34,6 +34,7 @@ public class AuthController {
   @ApiResponse(responseCode = "201", description = "Account created")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "409", ref = OpenApiConfig.EMAIL_CONFLICT)
+  @ApiResponse(responseCode = "429", ref = OpenApiConfig.TOO_MANY_REQUESTS)
   @PostMapping(ApiPaths.REGISTER)
   @ResponseStatus(HttpStatus.CREATED)
   public UserResponse register(@Valid @RequestBody RegisterRequest request) {

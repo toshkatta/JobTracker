@@ -128,8 +128,12 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void openApiDocs_describeA429WithRetryAfter_onBothLogins() throws Exception {
+  void openApiDocs_describeA429WithRetryAfter_onBothLoginsAndRegistration() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.paths['/api/auth/register'].post.responses['429'].$ref")
+                .value("#/components/responses/TooManyRequests")
+        )
         .andExpect(
             jsonPath("$.paths['/api/auth/login'].post.responses['429'].$ref")
                 .value("#/components/responses/TooManyRequests")

@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 (Rate-limit login per client address)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `app.rate-limit.register.requests` and `.period`, defaults 10 per `PT1H`, with a high limit in `application-test.properties` as for login
-- [ ] The interceptor covers `POST /api/auth/register` with the register bucket. The register operation references the shared `TooManyRequests` response
-- [ ] README: "Known limitations" replaces the "No rate limiting" bullet with one saying limits are kept in memory, so they reset on restart and each instance counts separately. The rate-limiting "Design decisions" bullet from 01 now covers registration too
-- [ ] Tests, in a `RegistrationRateLimitApiTest` with 3 requests per `PT1H`:
+- [x] `app.rate-limit.register.requests` and `.period`, defaults 10 per `PT1H`, with a high limit in `application-test.properties` as for login
+- [x] The interceptor covers `POST /api/auth/register` with the register bucket. The register operation references the shared `TooManyRequests` response
+- [x] README: "Known limitations" replaces the "No rate limiting" bullet with one saying limits are kept in memory, so they reset on restart and each instance counts separately. The rate-limiting "Design decisions" bullet from 01 now covers registration too
+- [x] Tests, in a `RegistrationRateLimitApiTest` with 3 requests per `PT1H`:
   - the 4th registration from one address answers `429` with `Retry-After`, answered the same way as login's (compare the two responses' bodies, per CODING_STANDARDS "the same as")
   - a `409` for a taken email counts toward the limit
   - registering doesn't use up the login count, and logging in doesn't use up the registration count
