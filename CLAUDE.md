@@ -14,4 +14,4 @@ Single-context: one root `GLOSSARY.md`. There is no `docs/adr/` yet: decisions l
 
 ### Testing
 
-Running tests in the fast loop, and probing what the server really sends (a header, status or body shape) before writing it down: `docs/agents/testing.md`.
+Running tests in the fast loop, probing what the server really sends (a header, status or body shape) before writing it down, and starting a second server or Docker stack beside the developer's: `docs/agents/testing.md`.
