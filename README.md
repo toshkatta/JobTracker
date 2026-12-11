@@ -68,6 +68,10 @@ docker compose up -d
 
 Flyway creates the schema automatically on startup. The credentials in `docker-compose.yaml` and `application.properties` are for local development only.
 
+### Running a client's end-to-end tests
+
+A test suite registers and logs in many times from `localhost`, so the default rate limits (10 registrations an hour, 10 logins a minute) soon answer `429`: a few runs within an hour use up the registrations, and two runs in quick succession the logins. On your own machine, raise them by uncommenting `LOGIN_RATE_LIMIT` and `REGISTER_RATE_LIMIT` in your `.env` (copy them from `.env.example` if your `.env` predates them), then restart the API. This works with either option above. Keep them commented out anywhere but your own machine.
+
 ### API documentation
 
 Once it's running, interactive API documentation is at http://localhost:8081/swagger-ui.html (the raw OpenAPI document is at `/docs`, and as YAML at `/docs.yaml`). Clients can generate their types from it: every field a response always carries is marked required. Log in via `POST /api/auth/login`, then press **Authorize** and paste the access token.
