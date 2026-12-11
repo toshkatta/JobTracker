@@ -60,3 +60,7 @@ Each request flows controller → service → repository. Each layer has one job
 ## Comments
 
 - **Comments explain why, not what:** the reason for a non-obvious choice, a constraint, a gotcha. If a comment restates the code, rename something instead.
+
+## Docs
+
+- **A design decision is a choice a reader wouldn't assume.** A README "Design decisions" bullet names the choice and its reason. A fixed bug and a framework default go in the ticket, not the README.
