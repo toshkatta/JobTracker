@@ -106,6 +106,17 @@
           <groupId>org.springframework.boot</groupId>
           <artifactId>spring-boot-starter-actuator</artifactId>
       </dependency>
+
+      <!-- Rate limiting: a token bucket per client address, kept in a bounded in-memory cache -->
+      <dependency>
+          <groupId>com.bucket4j</groupId>
+          <artifactId>bucket4j_jdk17-core</artifactId>
+          <version>8.23.0</version>
+      </dependency>
+      <dependency>
+          <groupId>com.github.ben-manes.caffeine</groupId>
+          <artifactId>caffeine</artifactId>
+      </dependency>
     </dependencies>
 
     <build>

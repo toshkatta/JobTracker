@@ -9,6 +9,7 @@ import com.todoratanasov.jobtracker.error.InvalidRefreshTokenException;
 import com.todoratanasov.jobtracker.error.InvalidSortException;
 import com.todoratanasov.jobtracker.error.JobApplicationNotFoundException;
 import com.todoratanasov.jobtracker.error.NoteNotFoundException;
+import com.todoratanasov.jobtracker.error.TooManyRequestsException;
 import com.todoratanasov.jobtracker.model.ApiExamples;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -28,6 +29,7 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,6 +84,7 @@ public class OpenApiConfig {
   public static final String INVALID_CREDENTIALS = "#/components/responses/InvalidCredentials";
   public static final String INVALID_REFRESH_TOKEN = "#/components/responses/InvalidRefreshToken";
   public static final String INVALID_REFRESH_COOKIE = "#/components/responses/InvalidRefreshCookie";
+  public static final String TOO_MANY_REQUESTS = "#/components/responses/TooManyRequests";
   private static final String UNSUPPORTED_MEDIA_TYPE = "#/components/responses/UnsupportedMediaType";
   private static final String NOT_ACCEPTABLE = "#/components/responses/NotAcceptable";
   private static final String INTERNAL_SERVER_ERROR = "#/components/responses/InternalServerError";
@@ -187,6 +190,19 @@ public class OpenApiConfig {
           HttpHeaders.SET_COOKIE, new Header()
               .description(WebAuthController.CLEARED_SET_COOKIE_DESCRIPTION)
               .schema(new StringSchema())
+      );
+
+      ApiResponse tooManyRequests = addProblem(
+          components, "TooManyRequests",
+          "Too many attempts from this client address. Wait the number of seconds in Retry-After, then try again.",
+          HttpStatus.TOO_MANY_REQUESTS,
+          List.of(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase()),
+          fixedDetail(TooManyRequestsException.DETAIL)
+      );
+      tooManyRequests.addHeaderObject(
+          HttpHeaders.RETRY_AFTER, new Header()
+              .description("Whole seconds until the next request from this address is accepted")
+              .schema(new IntegerSchema().minimum(BigDecimal.ONE).example(ApiExamples.RETRY_AFTER_SECONDS))
       );
 
       // The users/me case is untested: no route deletes a user, so no test can produce it

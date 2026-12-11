@@ -94,8 +94,7 @@ abstract class AbstractIntegrationTest {
     return mockMvc.perform(
         post(REFRESH_URL)
             .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {"refreshToken": "%s"}""".formatted(refreshToken))
+            .content(refreshTokenJson(refreshToken))
     );
   }
 
@@ -130,6 +129,11 @@ abstract class AbstractIntegrationTest {
         .startsWith(REFRESH_COOKIE + "=;")
         .contains("Path=/api/auth/web;")
         .contains("Max-Age=0;");
+  }
+
+  protected static String refreshTokenJson(String refreshToken) {
+    return """
+        {"refreshToken": "%s"}""".formatted(refreshToken);
   }
 
   protected static String credentials(String email, String password) {

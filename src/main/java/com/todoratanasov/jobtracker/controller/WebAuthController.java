@@ -70,6 +70,7 @@ public class WebAuthController {
   )
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "401", ref = OpenApiConfig.INVALID_CREDENTIALS)
+  @ApiResponse(responseCode = "429", ref = OpenApiConfig.TOO_MANY_REQUESTS)
   @PostMapping(ApiPaths.LOGIN)
   public ResponseEntity<WebTokenResponse> login(@Valid @RequestBody LoginRequest request) {
     var tokens = service.login(request);

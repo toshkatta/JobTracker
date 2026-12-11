@@ -127,6 +127,20 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.components.schemas.Problem").exists());
   }
 
+  @Test
+  void openApiDocs_describeA429WithRetryAfter_onBothLogins() throws Exception {
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(
+            jsonPath("$.paths['/api/auth/login'].post.responses['429'].$ref")
+                .value("#/components/responses/TooManyRequests")
+        )
+        .andExpect(
+            jsonPath("$.paths['/api/auth/web/login'].post.responses['429'].$ref")
+                .value("#/components/responses/TooManyRequests")
+        )
+        .andExpect(jsonPath("$.components.responses.TooManyRequests.headers['Retry-After']").exists());
+  }
+
   // Every 401 is problem+json, so protected routes share one documented 401. The users/me deleted-user case gets
   // the same body; it can't be produced in a test, since no route deletes a user.
   @Test
