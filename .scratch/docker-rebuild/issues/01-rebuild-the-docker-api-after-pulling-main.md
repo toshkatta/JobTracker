@@ -33,12 +33,12 @@ Probed while writing it, with git 2.56.1 and Docker Compose 5.8.0:
 
 Decided during implementation on 2026-12-11:
 
-- The hook starts the new container with `up -d --wait`, not plain `up -d`: without waiting for the health check, `up` returns as soon as the container is created, so a new container that never comes up couldn't be reported.
+- The hook starts the new container with `up -d --wait`, not plain `up -d`: without waiting for the health check, `up` returns as soon as the container is created, so a new container that never comes up couldn't be reported. The cost: a new container that never becomes healthy holds `git pull` for up to its health check's start period and retries (about 80 s), and since `up` can also fail before replacing the old container (the database not starting, say), the message says the API *may* be down.
 - Both hooks were recorded in git as `100644`. This checkout is on a filesystem without file modes (`core.fileMode=false`), where every file looks executable, but a fresh clone elsewhere got non-executable hooks, which git ignores: `pre-commit` had never run in such a clone. Both are now `100755`.
 
 Checked by hand on 2026-12-11, in a throwaway bare origin with this branch as `main`, a clone with the hooks enabled whose API ran as its own Compose project on port 8092 (`COMPOSE_PROJECT_NAME` and `COMPOSE_FILE` reach the hook through `git pull`'s environment), and a second clone pushing commits. `/actuator/health` was polled once a second during each pull:
 
-- a commit changing only a `@Schema` description: rebuilt, new container id, `/docs` showed the new text; health answered `200` throughout the 29 s build, then nothing for 8 s while the new container started, then `200`
+- a commit changing only a `@Schema` description: rebuilt, new container id, `/docs` showed the new text; health answered `200` (Spring's `UP`; `DOWN` is `503`) throughout the 29 s build, then nothing for 8 s while the new container started, then `200`
 - a commit changing only `.scratch/` and `README.md`: same container id, `200` throughout, the pull took 6 s
 - a commit that doesn't compile: the hook printed that the API is still on the previous version and the retry command; same container id, `200` throughout; `git pull` exited 0
 - its revert: the image came out identical to the running one, so the container was not replaced
