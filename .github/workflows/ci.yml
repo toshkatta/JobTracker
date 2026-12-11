@@ -32,6 +32,16 @@ jobs:
             exit 1
           fi
 
+      # This checkout may sit on a filesystem without file modes, where every file looks executable, so a script added
+      # from it can be recorded as 100644; git then ignores a hook, and a fresh clone can't run ./mvnw
+      - name: Scripts executable
+        run: |
+          not_executable=$(git ls-files -s mvnw .githooks | awk '$1 != "100755" {print $4}')
+          if [ -n "$not_executable" ]; then
+            for f in $not_executable; do echo "::error file=$f::Record it as executable: git update-index --chmod=+x $f"; done
+            exit 1
+          fi
+
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
