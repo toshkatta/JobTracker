@@ -44,6 +44,8 @@ Before recording a gap between the docs and the server as unreachable, probe for
 
 To see how the behaviour was before a change, revert the main-code change for one probe run, then restore it.
 
+A controller in `src/test` sits in the app's package, so `WebConfig` maps it under `/api` like the real ones. Map it without the prefix and request `ApiPaths.API_PREFIX + path`.
+
 ## The running app
 
 `docker compose --profile app up --build` serves the API at **http://localhost:8081** (the prod profile with docs on). Port 8080 on this machine belongs to an unrelated app.
