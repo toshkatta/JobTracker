@@ -51,3 +51,13 @@ jobs:
 
       - name: Build and test
         run: ./mvnw -B --no-transfer-progress verify
+
+  # The developer's API runs from this image (README, "Option 1"), and the Maven build above never runs the Dockerfile
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the Docker image
+        run: docker build .
