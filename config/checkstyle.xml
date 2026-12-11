@@ -21,6 +21,12 @@
     <property name="files" value="^(?!.*[\\/]src[\\/]main[\\/].*[\\/]entity[\\/]).*$|StoredInstant\.java$"/>
   </module>
 
+  <!-- A test base class has no constructor its subclasses could pass dependencies through. -->
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="fieldInjection"/>
+    <property name="files" value="AbstractIntegrationTest\.java$"/>
+  </module>
+
   <module name="NewlineAtEndOfFile"/>
   <module name="FileTabCharacter"/>
 
@@ -54,6 +60,13 @@
       <property name="format" value="\bInstant\.now\(|\.truncatedTo\("/>
       <property name="message" value="Entity timestamps: use StoredInstant.now(), StoredInstant.of(...) or Timestamps, which keep the precision Postgres stores."/>
       <property name="ignoreComments" value="true"/>
+    </module>
+
+    <!-- Constructor injection keeps dependencies final and visible in one place. -->
+    <module name="MatchXpath">
+      <property name="id" value="fieldInjection"/>
+      <property name="query" value="//VARIABLE_DEF[MODIFIERS/ANNOTATION/IDENT[@text='Autowired']]"/>
+      <message key="matchxpath.match" value="Inject through the constructor, into a private final field."/>
     </module>
 
     <!-- A combining or zero-width character is invisible, so two strings that differ only by one look identical. -->
