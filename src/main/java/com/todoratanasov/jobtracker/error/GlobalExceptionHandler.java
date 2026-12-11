@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,6 +25,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public static final String AUTHENTICATION_FAILED_TITLE = "Authentication failed";
   public static final String VALIDATION_FAILED_TITLE = "Validation failed";
   public static final String VALIDATION_FAILED_DETAIL = "Request validation failed";
+  /** Names nothing internal: the exception's own message may carry SQL, hostnames or secrets. */
+  public static final String UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred";
+
+  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
   record FieldViolation(String field, String message) {
   }
@@ -48,6 +54,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     problem.setProperty("errors", errors);
 
     return handleExceptionInternal(ex, problem, headers, status, request);
+  }
+
+  // Spring's own 500s (a response it can't write, a misnamed path variable) are bugs too; their detail would name the
+  // route's internals, and the docs promise one fixed body for every 500
+  @Override
+  protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+      Exception ex,
+      @Nullable Object body,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request
+  ) {
+    Object problem = statusCode.value() == HttpStatus.INTERNAL_SERVER_ERROR.value() ? unexpectedError(ex) : body;
+    return super.handleExceptionInternal(ex, problem, headers, statusCode, request);
   }
 
   @ExceptionHandler(JobApplicationNotFoundException.class)
@@ -99,6 +119,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(InvalidRefreshTokenException.class)
   public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException ex) {
     return ex.toProblem();
+  }
+
+  // Spring's own exceptions keep their handlers from ResponseEntityExceptionHandler, which match them more closely.
+  // Without this one, an exception would escape to the servlet container's /error forward.
+  @ExceptionHandler(Exception.class)
+  public ProblemDetail handleUnexpected(Exception ex) {
+    return unexpectedError(ex);
+  }
+
+  private static ProblemDetail unexpectedError(Exception ex) {
+    log.error("Unexpected error", ex);
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR_DETAIL);
+    problem.setTitle(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase());
+    return problem;
   }
 
   private static ProblemDetail authenticationFailed(String detail) {

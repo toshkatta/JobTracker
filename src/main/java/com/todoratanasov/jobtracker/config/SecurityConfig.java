@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import com.todoratanasov.jobtracker.security.NfcPasswordEncoder;
 import com.todoratanasov.jobtracker.security.ProblemAuthenticationEntryPoint;
+import jakarta.servlet.DispatcherType;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 import javax.crypto.SecretKey;
@@ -84,6 +85,9 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth -> auth
                 .requestMatchers(PUBLIC_ROUTES).permitAll()
+                // The container forwards an exception that escaped MVC to /error without the original
+                // authentication, so the error page would otherwise be answered with a 401 instead of the failure
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .anyRequest().authenticated()
         ).oauth2ResourceServer(
             oauth -> oauth

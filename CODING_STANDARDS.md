@@ -39,7 +39,7 @@ Each request flows controller → service → repository. Each layer has one job
 ## Errors and API docs
 
 - **Errors are exceptions.** A service throws a specific exception (`NoteNotFoundException`), and `GlobalExceptionHandler` turns it into a `ProblemDetail`. Controllers do not build error responses. The one exception today is `InvalidRefreshTokenException.toProblem()`, which the web controller needs in order to attach a cookie.
-- **Every endpoint is documented:** an `@Operation`, and one `@ApiResponse` per status it can return. Shared errors use `ref = OpenApiConfig.…` instead of being redefined. A status Spring returns on every operation of one kind (the 406 on any operation that returns a body, the 415 on any operation with a request body) is added by an `OpenApiCustomizer` in `OpenApiConfig`, so a new endpoint can't forget it.
+- **Every endpoint is documented:** an `@Operation`, and one `@ApiResponse` per status it can return. Shared errors use `ref = OpenApiConfig.…` instead of being redefined. A status every operation of one kind can return (the 406 on any operation that returns a body, the 415 on any operation with a request body, the 500 on every operation) is added by an `OpenApiCustomizer` in `OpenApiConfig`, so a new endpoint can't forget it.
 - **Schema examples reuse `ApiExamples`.** A field's `example` uses the existing constant for that kind of value (`TIMESTAMP` for any UTC instant, the matching id constant). Add a constant only for a value of a different shape.
 
 ## Tests
