@@ -125,7 +125,8 @@ public class OpenApiConfig {
       addProblem(
           components, "BadRequest",
           "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, "
-              + "an invalid id and an unknown sort field return a problem without `errors`. For an invalid id or "
+              + "a malformed URL (such as a `;` or `//` in the path), an invalid id and an unknown sort field return "
+              + "a problem without `errors`. For an invalid id or "
               + "sort field, the detail names the rejected value.",
           HttpStatus.BAD_REQUEST,
           List.of(
@@ -241,13 +242,15 @@ public class OpenApiConfig {
   }
 
   // Spring answers 406 on any operation that writes a success body (a 204 never negotiates) and 415 on any that reads
-  // one, and any operation can fail with a 500, so the docs add them from the operation's shape instead of relying on
-  // each endpoint to remember them
+  // one, Spring Security's firewall answers 400 to a malformed URL on any operation, and any operation can fail with a
+  // 500, so the docs add them from the operation's shape instead of relying on each endpoint to remember them
   @Bean
   public OpenApiCustomizer errorsAnyOperationCanReturn() {
     return openApi -> openApi.getPaths().values().stream()
         .flatMap(pathItem -> pathItem.readOperations().stream())
         .forEach(operation -> {
+          // An operation that documents its own 400 already refers to BadRequest
+          operation.getResponses().putIfAbsent("400", new ApiResponse().$ref(BAD_REQUEST));
           if (returnsABody(operation)) {
             operation.getResponses().addApiResponse("406", new ApiResponse().$ref(NOT_ACCEPTABLE));
           }

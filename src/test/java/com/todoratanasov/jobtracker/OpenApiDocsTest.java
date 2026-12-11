@@ -314,6 +314,17 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .isEqualTo(sameRefFor(operations, operation -> true, "#/components/responses/InternalServerError"));
   }
 
+  // Spring Security's firewall rejects a malformed URL (a ';' or '//' in the path) on any route, so every one lists the
+  // 400
+  @Test
+  void openApiDocs_list400OnEveryOperation() throws Exception {
+    Map<String, JsonNode> operations = operationsByName(docsRoot());
+
+    assertThat(operations).isNotEmpty();
+    assertThat(responseRefs(operations, "400"))
+        .isEqualTo(sameRefFor(operations, operation -> true, "#/components/responses/BadRequest"));
+  }
+
   // Only the routes that take a noteId can find the job application but not the note
   @Test
   void openApiDocs_referNoteRoutesWithANoteIdToNoteNotFound_andTheRestToJobApplicationNotFound() throws Exception {

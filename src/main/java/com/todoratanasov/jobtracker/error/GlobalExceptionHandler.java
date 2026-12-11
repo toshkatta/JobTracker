@@ -27,6 +27,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public static final String VALIDATION_FAILED_DETAIL = "Request validation failed";
   /** Names nothing internal: the exception's own message may carry SQL, hostnames or secrets. */
   public static final String UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred";
+  /** Names nothing internal: the servlet's error message can describe the rejected URL or the server's setup. */
+  private static final String REJECTED_REQUEST_DETAIL = "The request was rejected";
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -128,10 +130,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return unexpectedError(ex);
   }
 
+  /** The one body of every 500, whether it came through this handler or the container's forward to /error. */
+  public static ProblemDetail unexpectedErrorProblem() {
+    return reasonPhraseProblem(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR_DETAIL);
+  }
+
+  /**
+   * The body of any other status the container forwards to /error, such as the firewall's 400 for a malformed URL. The
+   * error happened outside Spring MVC, so there is no exception to hand to a handler here.
+   */
+  public static ProblemDetail rejectedRequestProblem(HttpStatus status) {
+    return reasonPhraseProblem(status, REJECTED_REQUEST_DETAIL);
+  }
+
   private static ProblemDetail unexpectedError(Exception ex) {
     log.error("Unexpected error", ex);
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR_DETAIL);
-    problem.setTitle(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase());
+    return unexpectedErrorProblem();
+  }
+
+  // Titled like Spring's own problems, by the status's reason phrase
+  private static ProblemDetail reasonPhraseProblem(HttpStatus status, String detail) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+    problem.setTitle(status.getReasonPhrase());
     return problem;
   }
 
