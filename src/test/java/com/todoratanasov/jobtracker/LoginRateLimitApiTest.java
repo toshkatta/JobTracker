@@ -57,12 +57,12 @@ class LoginRateLimitApiTest extends AbstractIntegrationTest {
   }
 
   private void assertTooManyRequests(ResultActions result) throws Exception {
-    MvcResult response = result
+    MvcResult mvcResult = result
         .andExpect(status().isTooManyRequests())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andReturn();
-    assertThat(readBody(response, ErrorBody.class)).isEqualTo(TOO_MANY_REQUESTS);
-    assertThat(Long.parseLong(response.getResponse().getHeader(HttpHeaders.RETRY_AFTER))).isBetween(1L, 3600L);
+    assertThat(readBody(mvcResult, ErrorBody.class)).isEqualTo(TOO_MANY_REQUESTS);
+    assertThat(Long.parseLong(mvcResult.getResponse().getHeader(HttpHeaders.RETRY_AFTER))).isBetween(1L, 3600L);
   }
 
   @Test
@@ -81,6 +81,16 @@ class LoginRateLimitApiTest extends AbstractIntegrationTest {
     }
 
     assertTooManyRequests(login("203.0.113.2", email, PASSWORD));
+  }
+
+  @Test
+  void login_malformedBodiesCountTowardTheLimit() throws Exception {
+    String email = registerUser();
+    for (int i = 0; i < 3; i++) {
+      mockMvc.perform(from("203.0.113.7", post(LOGIN_URL)).content("{")).andExpect(status().isBadRequest());
+    }
+
+    assertTooManyRequests(login("203.0.113.7", email, PASSWORD));
   }
 
   @Test
@@ -111,8 +121,7 @@ class LoginRateLimitApiTest extends AbstractIntegrationTest {
     login("203.0.113.6", email, PASSWORD).andExpect(status().isTooManyRequests());
 
     mockMvc.perform(
-        from("203.0.113.6", post(REFRESH_URL)).content("""
-            {"refreshToken": "%s"}""".formatted(token.refreshToken()))
+        from("203.0.113.6", post(REFRESH_URL)).content(refreshTokenJson(token.refreshToken()))
     ).andExpect(status().isOk());
   }
 

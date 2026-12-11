@@ -194,7 +194,7 @@ public class OpenApiConfig {
 
       ApiResponse tooManyRequests = addProblem(
           components, "TooManyRequests",
-          "Too many requests from this client address. Wait the number of seconds in Retry-After, then try again.",
+          "Too many attempts from this client address. Wait the number of seconds in Retry-After, then try again.",
           HttpStatus.TOO_MANY_REQUESTS,
           List.of(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase()),
           fixedDetail(TooManyRequestsException.DETAIL)
@@ -202,7 +202,7 @@ public class OpenApiConfig {
       tooManyRequests.addHeaderObject(
           HttpHeaders.RETRY_AFTER, new Header()
               .description("Whole seconds until the next request from this address is accepted")
-              .schema(new IntegerSchema().minimum(BigDecimal.ONE).example(6))
+              .schema(new IntegerSchema().minimum(BigDecimal.ONE).example(ApiExamples.RETRY_AFTER_SECONDS))
       );
 
       // The users/me case is untested: no route deletes a user, so no test can produce it

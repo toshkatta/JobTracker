@@ -13,7 +13,6 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.HexFormat;
 
-/** A token bucket per client address. */
 public class AddressRateLimiter {
 
   /** Bounds memory under a flood of addresses; an evicted bucket only starts full again. */
