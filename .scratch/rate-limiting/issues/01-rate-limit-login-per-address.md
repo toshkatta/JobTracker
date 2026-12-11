@@ -4,14 +4,14 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Settings: a `@ConfigurationProperties` record for `app.rate-limit.login.requests` and `.period`, defaults 10 per `PT1M` in `application.properties`. `application-test.properties` sets limits no other test class ever reaches
-- [ ] Buckets: Bucket4j core (check Maven Central for the current artifact name) with a greedy refill of `requests` per `period`, kept per address in a Caffeine cache that expires a bucket one `period` after its last use and holds a bounded number of addresses (a named constant). An IPv6 address is keyed by its `/64` prefix
-- [ ] A `HandlerInterceptor`, registered in `WebConfig` on the login and web login paths only, takes a token per request and throws `TooManyRequestsException` carrying the wait when none is left. `GlobalExceptionHandler` answers `429` `problem+json` with `Retry-After`: the wait in whole seconds, rounded up
-- [ ] API docs: a shared `TooManyRequests` response in `OpenApiConfig` (body and `Retry-After` header), referenced with `@ApiResponse(ref = ...)` from both login operations. Probe the real `429` body before writing its example
-- [ ] README: a "Design decisions" bullet saying login is limited per address, not per account, so nobody can lock a **User** out with their email
-- [ ] Tests, in a new `LoginRateLimitApiTest` with `@TestPropertySource` setting 3 requests per `PT1H`, each test with its own addresses (`request.setRemoteAddr`):
+- [x] Settings: a `@ConfigurationProperties` record for `app.rate-limit.login.requests` and `.period`, defaults 10 per `PT1M` in `application.properties`. `application-test.properties` sets limits no other test class ever reaches
+- [x] Buckets: Bucket4j core (check Maven Central for the current artifact name) with a greedy refill of `requests` per `period`, kept per address in a Caffeine cache that expires a bucket one `period` after its last use and holds a bounded number of addresses (a named constant). An IPv6 address is keyed by its `/64` prefix
+- [x] A `HandlerInterceptor`, registered in `WebConfig` on the login and web login paths only, takes a token per request and throws `TooManyRequestsException` carrying the wait when none is left. `GlobalExceptionHandler` answers `429` `problem+json` with `Retry-After`: the wait in whole seconds, rounded up
+- [x] API docs: a shared `TooManyRequests` response in `OpenApiConfig` (body and `Retry-After` header), referenced with `@ApiResponse(ref = ...)` from both login operations. Probe the real `429` body before writing its example
+- [x] README: a "Design decisions" bullet saying login is limited per address, not per account, so nobody can lock a **User** out with their email
+- [x] Tests, in a new `LoginRateLimitApiTest` with `@TestPropertySource` setting 3 requests per `PT1H`, each test with its own addresses (`request.setRemoteAddr`):
   - the 4th login from one address answers `429` `problem+json` with `Retry-After` between 1 and 3600
   - wrong passwords count toward the limit
   - another address is still served once the first is refused

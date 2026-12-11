@@ -1,5 +1,6 @@
 package com.todoratanasov.jobtracker.error;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
@@ -123,6 +124,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ex.toProblem();
   }
 
+  @ExceptionHandler(TooManyRequestsException.class)
+  public ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf(wholeSecondsRoundedUp(ex.getRetryAfter())))
+        .body(reasonPhraseProblem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
+  }
+
   // Spring's own exceptions keep their handlers from ResponseEntityExceptionHandler, which match them more closely.
   // Without this one, an exception would escape to the servlet container's /error forward.
   @ExceptionHandler(Exception.class)
@@ -153,6 +161,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setTitle(status.getReasonPhrase());
     return problem;
+  }
+
+  // Retry-After counts whole seconds; rounding down would invite a retry that is refused again
+  private static long wholeSecondsRoundedUp(Duration wait) {
+    return Math.max(1, wait.plusNanos(999_999_999).toSeconds());
   }
 
   private static ProblemDetail authenticationFailed(String detail) {

@@ -47,6 +47,7 @@ public class AuthController {
   @ApiResponse(responseCode = "200", description = "Logged in")
   @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
   @ApiResponse(responseCode = "401", ref = OpenApiConfig.INVALID_CREDENTIALS)
+  @ApiResponse(responseCode = "429", ref = OpenApiConfig.TOO_MANY_REQUESTS)
   @PostMapping(ApiPaths.LOGIN)
   public TokenResponse login(@Valid @RequestBody LoginRequest request) {
     return service.login(request);
