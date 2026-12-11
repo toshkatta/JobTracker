@@ -55,5 +55,12 @@
       <property name="message" value="Entity timestamps: use StoredInstant.now(), StoredInstant.of(...) or Timestamps, which keep the precision Postgres stores."/>
       <property name="ignoreComments" value="true"/>
     </module>
+
+    <!-- A combining or zero-width character is invisible, so two strings that differ only by one look identical. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="invisibleCharacter"/>
+      <property name="format" value="[\u0300-\u036F\u200B-\u200F\u2060\uFEFF]"/>
+      <property name="message" value="Combining or zero-width character: write it as a \uXXXX escape so readers can see it."/>
+    </module>
   </module>
 </module>
