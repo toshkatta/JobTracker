@@ -8,9 +8,10 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY src src
 
-# The cache mount keeps downloaded Maven dependencies between builds
+# The cache mount keeps downloaded Maven dependencies between builds. Style checks are CI's job, and their config/ isn't
+# copied: without skipping them, the local-format profile (active because CI isn't set) fails the build
 RUN --mount=type=cache,target=/root/.m2 \
-  ./mvnw -B --no-transfer-progress -DskipTests package \
+  ./mvnw -B --no-transfer-progress -DskipTests -Dspotless.skip=true -Dcheckstyle.skip=true package \
   && mv target/*.jar application.jar \
   && java -Djarmode=tools -jar application.jar extract --layers --destination extracted
 
