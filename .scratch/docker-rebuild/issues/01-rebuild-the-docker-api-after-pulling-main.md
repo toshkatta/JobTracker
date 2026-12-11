@@ -22,7 +22,7 @@ API clients see no change.
 
 Written on 2026-12-11. The developer chose rebuilding on `git pull` over a timer that polls GitHub and rebuilds from a separate checkout: merges here are followed by a pull of `main` anyway (by the developer, or at the start of the next ticket), and a timer adds moving parts and can restart the API in the middle of a client's test run.
 
-Probed while writing it, with git 2.x and Docker Compose 5.8.0:
+Probed while writing it, with git 2.56.1 and Docker Compose 5.8.0:
 
 - `post-merge` runs after a `git pull` that fast-forwards, and after `git pull --rebase` that fast-forwards; not after a pull with nothing new. It also runs on a feature branch when `main` is pulled into it, hence the branch check. Its working directory is the top of the work tree, so `docker compose` finds `docker-compose.yaml`.
 - `docker compose ps --status running --quiet app` prints the container id of a running `app` service without `--profile app`, and prints nothing (exit 0) once it is stopped.
