@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import com.todoratanasov.jobtracker.security.NfcPasswordEncoder;
 import com.todoratanasov.jobtracker.security.ProblemAuthenticationEntryPoint;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
@@ -14,7 +15,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -43,9 +44,20 @@ public class SecurityConfig {
       ).<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher).toList()
   );
 
+  // Argon2id at the OWASP Password Storage Cheat Sheet's minimum. Unlike BCrypt it has no 72-byte input limit.
+  private static final int ARGON2_SALT_BYTES = 16;
+  private static final int ARGON2_HASH_BYTES = 32;
+  private static final int ARGON2_PARALLELISM = 1;
+  private static final int ARGON2_MEMORY_KIB = 19 * 1024;
+  private static final int ARGON2_ITERATIONS = 2;
+
   @Bean
   public PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder();
+    return new NfcPasswordEncoder(
+        new Argon2PasswordEncoder(
+            ARGON2_SALT_BYTES, ARGON2_HASH_BYTES, ARGON2_PARALLELISM, ARGON2_MEMORY_KIB, ARGON2_ITERATIONS
+        )
+    );
   }
 
   @Bean
