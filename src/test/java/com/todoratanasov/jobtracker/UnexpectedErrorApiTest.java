@@ -22,6 +22,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -69,6 +70,9 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
   @LocalServerPort
   private int port;
 
+  @Autowired
+  private ResponseMatchesDocs responseMatchesDocs;
+
   private final HttpClient httpClient = HttpClient.newHttpClient();
 
   /** Throws before Spring MVC runs, so the exception reaches the servlet container, which forwards it to /error. */
@@ -112,7 +116,15 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
     assertThat(error).isEqualTo(UNEXPECTED_ERROR);
   }
 
-  // MockMvc never forwards to /error, so ResponseMatchesDocs doesn't see these bodies; they are checked whole instead
+  // MockMvc never forwards to /error, so ResponseMatchesDocs doesn't see these responses on its own
+  private void assertDocumentedForwardedProblem(
+      String documentedPath, HttpResponse<String> response, int status, String expectedJson
+  ) throws Exception {
+    assertForwardedProblem(response, status, expectedJson);
+    responseMatchesDocs.checkRealServerResponse(response.request().method(), documentedPath, status, response.body());
+  }
+
+  // The whole body, against literals
   private void assertForwardedProblem(HttpResponse<String> response, int status, String expectedJson) {
     assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
     assertThat(response.headers().firstValue(HttpHeaders.CONTENT_TYPE))
@@ -172,7 +184,7 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
             .POST(HttpRequest.BodyPublishers.ofString(credentials(UUID.randomUUID() + "@example.com", PASSWORD)))
     );
 
-    assertForwardedProblem(response, 500, UNEXPECTED_ERROR_JSON);
+    assertDocumentedForwardedProblem(REGISTER_URL, response, 500, UNEXPECTED_ERROR_JSON);
   }
 
   // Passed before the error dispatch was permitted too, since the forward carries the token; kept so the fix can't
@@ -185,7 +197,7 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
         HttpRequest.newBuilder(serverUri(ME_URL)).header(HttpHeaders.AUTHORIZATION, user.authorization()).GET()
     );
 
-    assertForwardedProblem(response, 500, UNEXPECTED_ERROR_JSON);
+    assertDocumentedForwardedProblem(ME_URL, response, 500, UNEXPECTED_ERROR_JSON);
   }
 
   // Spring Security's firewall rejects a ';' in the path before any controller runs, and the container forwards its
@@ -200,7 +212,22 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
         HttpResponse.BodyHandlers.ofString()
     );
 
-    assertForwardedProblem(response, 400, REJECTED_REQUEST_JSON);
+    assertDocumentedForwardedProblem(LOGIN_URL, response, 400, REJECTED_REQUEST_JSON);
+  }
+
+  // The firewall runs before authentication, so a protected route answers the same 400, and its docs must list one
+  @Test
+  void protectedRoute_withASemicolonInThePath_returnsTheBadRequestProblem() throws Exception {
+    TestUser user = registerAndLogin();
+
+    HttpResponse<String> response = httpClient.send(
+        HttpRequest.newBuilder(serverUri(ME_URL + ";x=1")).header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .GET()
+            .build(),
+        HttpResponse.BodyHandlers.ofString()
+    );
+
+    assertDocumentedForwardedProblem(ME_URL, response, 400, REJECTED_REQUEST_JSON);
   }
 
   // Nothing was forwarded, so Spring Boot's own answer, a 500 with status 999, would page someone for nothing

@@ -44,14 +44,19 @@ final class ResponseMatchesDocs implements ResultMatcher {
   @TestConfiguration
   static class Config {
 
+    // Also a bean of its own, so a test against a real server can check the responses MockMvc never sees
     @Bean
-    MockMvcBuilderCustomizer checkEveryResponseAgainstTheDocs(WebApplicationContext context, JsonMapper jsonMapper) {
+    ResponseMatchesDocs responseMatchesDocs(WebApplicationContext context, JsonMapper jsonMapper) {
+      return new ResponseMatchesDocs(context, jsonMapper);
+    }
+
+    @Bean
+    MockMvcBuilderCustomizer checkEveryResponseAgainstTheDocs(ResponseMatchesDocs matcher) {
       // -Ddocs.check=false lets a throwaway probe test see behaviour the docs don't describe yet
       if (!Boolean.parseBoolean(System.getProperty("docs.check", "true"))) {
         return builder -> {
         };
       }
-      ResponseMatchesDocs matcher = new ResponseMatchesDocs(context, jsonMapper);
       return builder -> builder.alwaysExpect(matcher);
     }
   }
@@ -59,20 +64,36 @@ final class ResponseMatchesDocs implements ResultMatcher {
   @Override
   public void match(MvcResult result) throws Exception {
     MockHttpServletRequest request = result.getRequest();
-    String call = request.getMethod() + " " + request.getRequestURI();
     // Paths outside the docs (the docs themselves, Swagger UI, actuator) have nothing to check against
     Optional<JsonNode> operation = findOperation(request.getRequestURI(), request.getMethod());
-    if (operation.isEmpty()) {
-      return;
+    if (operation.isPresent()) {
+      check(
+          request.getMethod() + " " + request.getRequestURI(),
+          operation.get(),
+          result.getResponse().getStatus(),
+          result.getResponse().getContentAsString()
+      );
     }
+  }
 
-    int status = result.getResponse().getStatus();
-    JsonNode documented = resolve(operation.get().path("responses").path(String.valueOf(status)));
+  /**
+   * Checks a response MockMvc didn't make, such as a real server's forward to /error. {@code documentedPath} is the
+   * documented route the request was for: a malformed URL ({@code /api/users/me;x=1}) matches none by itself.
+   */
+  void checkRealServerResponse(String method, String documentedPath, int status, String body) throws Exception {
+    Optional<JsonNode> operation = findOperation(documentedPath, method);
+    if (operation.isEmpty()) {
+      fail("%s %s is not in the docs", method, documentedPath);
+    }
+    check(method + " " + documentedPath, operation.get(), status, body);
+  }
+
+  private void check(String call, JsonNode operation, int status, String body) throws Exception {
+    JsonNode documented = resolve(operation.path("responses").path(String.valueOf(status)));
     if (documented.isMissingNode()) {
       fail("%s returned %d, which its docs don't list", call, status);
     }
 
-    String body = result.getResponse().getContentAsString();
     Optional<JsonNode> schema = documented.path("content").valueStream().findFirst().map(media -> media.path("schema"));
     if (schema.isEmpty()) {
       assertThat(body).as("%s %d is documented without a body", call, status).isEmpty();
