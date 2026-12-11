@@ -20,6 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -129,6 +131,18 @@ abstract class AbstractIntegrationTest {
         .startsWith(REFRESH_COOKIE + "=;")
         .contains("Path=/api/auth/web;")
         .contains("Max-Age=0;");
+  }
+
+  /** A JSON request sent from this client address, which the rate limits count by. */
+  protected static MockHttpServletRequestBuilder from(String address, MockHttpServletRequestBuilder request) {
+    return request.contentType(MediaType.APPLICATION_JSON).with(remoteAddress(address));
+  }
+
+  private static RequestPostProcessor remoteAddress(String address) {
+    return request -> {
+      request.setRemoteAddr(address);
+      return request;
+    };
   }
 
   protected static String refreshTokenJson(String refreshToken) {
