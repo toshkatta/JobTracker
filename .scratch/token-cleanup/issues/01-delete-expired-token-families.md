@@ -26,3 +26,8 @@ Written on 2026-12-11 after error-contract. Checked while writing it:
 - `refresh_tokens` has an index on `family_id` and none on `expires_at`. The delete groups the whole table by family once a day, which is fine at this size; add an index only if a probe shows the delete is slow.
 - The app has no `@EnableScheduling` yet, so this ticket adds it.
 - `user_id` cascades on delete from `users`, and nothing references `refresh_tokens`, so deleting rows breaks no foreign key.
+
+Decided on 2026-12-11 during implementation:
+
+- A Rotation that commits in the same instant its old token expires can race the cleanup, which then deletes the old token's row and leaves the new token alone in its family. Left as is: the lost row belongs to a token that has already expired, the window is under a millisecond, and closing it would need locking the family on every refresh.
+- `app.jwt.refresh-cleanup-cron` is not bound in `JwtProperties`: `@Scheduled` reads it through a placeholder, and Spring already refuses to start with a missing or invalid cron (probed: `Encountered invalid @Scheduled method 'deleteExpiredFamilies': Cron expression must consist of 6 fields`).
