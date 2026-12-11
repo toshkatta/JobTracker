@@ -19,6 +19,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # A ticket's branch is named like its file, .scratch/<feature>/issues/<NN>-<slug>.md, and marks it done before
+      # merging (docs/agents/issue-tracker.md). Other branches have no ticket file and pass.
+      - name: Ticket marked done
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          ticket=".scratch/${BRANCH%%/*}/issues/${BRANCH#*/}.md"
+          if [ -f "$ticket" ] && ! grep -q '^\*\*Status:\*\* done$' "$ticket"; then
+            echo "::error file=$ticket::Set its Status line to done; this branch implements it"
+            exit 1
+          fi
+
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
