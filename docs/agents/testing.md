@@ -42,6 +42,8 @@ Before recording a gap between the docs and the server as unreachable, probe for
 3. Test output goes to `target/surefire-reports/<TestClass>-output.txt`, not the console: `grep PROBE target/surefire-reports/*ProbeTest-output.txt`.
 4. Delete the probe class.
 
+What the container hands the app (the client address, raw headers): register the probe filter as a `FilterRegistrationBean` with `Ordered.HIGHEST_PRECEDENCE`, or Spring Security answers first.
+
 To see how the behaviour was before a change, revert the main-code change for one probe run, then restore it.
 
 A setting's startup behaviour: pass it to Maven (`./mvnw test -Dtest=AuthApiTest -Dapp.x=bad -Djacoco.skip=true`), which overrides the properties files, then grep the console.
@@ -63,3 +65,4 @@ A controller in `src/test` sits in the app's package, so `WebConfig` maps it und
   ```
 
 - To find why a library is there, use `./mvnw dependency:tree -Dverbose`. The plain tree shows only the first path to it, which may be a test dependency hiding a compile-scope one.
+- A dependency's latest version: read `https://repo1.maven.org/maven2/<group path>/<artifact>/maven-metadata.xml`. The search API at `search.maven.org` lags behind it (it named Bucket4j 8.14.0 while 8.23.0 was out).
