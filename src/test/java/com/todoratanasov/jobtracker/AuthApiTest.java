@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -56,7 +55,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   @Test
   void register_withAPasswordOver72Bytes_registersAndLogsIn() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
     String password = "é".repeat(37);
 
     postRegister(email, password).andExpect(status().isCreated());
@@ -65,25 +64,25 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   @Test
   void register_countsThePasswordInCodePoints_upTo128() throws Exception {
-    postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(128)).andExpect(status().isCreated());
-    assertRejectsThePassword(postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(129)));
+    postRegister(newEmail(), "😀".repeat(128)).andExpect(status().isCreated());
+    assertRejectsThePassword(postRegister(newEmail(), "😀".repeat(129)));
   }
 
   @Test
   void register_countsThePasswordInCodePoints_from8() throws Exception {
-    postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(8)).andExpect(status().isCreated());
-    assertRejectsThePassword(postRegister(UUID.randomUUID() + "@example.com", "😀".repeat(7)));
+    postRegister(newEmail(), "😀".repeat(8)).andExpect(status().isCreated());
+    assertRejectsThePassword(postRegister(newEmail(), "😀".repeat(7)));
   }
 
   // 128 decomposed "é" are 256 code points as sent and 128 after NFC
   @Test
   void register_countsThePasswordAfterNfcNormalization() throws Exception {
-    postRegister(UUID.randomUUID() + "@example.com", "e\u0301".repeat(128)).andExpect(status().isCreated());
+    postRegister(newEmail(), "e\u0301".repeat(128)).andExpect(status().isCreated());
   }
 
   @Test
   void login_matchesADecomposedPassword_typedPrecomposed() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
 
     postRegister(email, "Cafe\u0301-qwe-123").andExpect(status().isCreated());
     postLogin(email, "Caf\u00e9-qwe-123").andExpect(status().isOk());
@@ -91,7 +90,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   @Test
   void login_verifiesTheWholePassword() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
     String password = "a".repeat(127);
 
     postRegister(email, password + "b").andExpect(status().isCreated());
@@ -100,7 +99,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   @Test
   void register_withDuplicateEmail_returns409() throws Exception {
-    String body = credentials(UUID.randomUUID() + "@example.com", PASSWORD);
+    String body = credentials(newEmail(), PASSWORD);
 
     mockMvc.perform(post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isCreated());
@@ -111,7 +110,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   @Test
   void register_withDuplicateNormalizedEmail_returns409() throws Exception {
-    String email = UUID.randomUUID() + "@example.com";
+    String email = newEmail();
     String lowercaseEmailBody = credentials(email, PASSWORD);
     String uppercaseEmailBody = credentials(email.toUpperCase(Locale.ROOT), PASSWORD);
 
@@ -177,7 +176,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
     String unknownEmail = mockMvc.perform(
         post(LOGIN_URL)
             .contentType(MediaType.APPLICATION_JSON)
-            .content(credentials(UUID.randomUUID() + "@example.com", "completely-wrong-password"))
+            .content(credentials(newEmail(), "completely-wrong-password"))
     )
         .andExpect(status().isUnauthorized())
         .andReturn().getResponse().getContentAsString();

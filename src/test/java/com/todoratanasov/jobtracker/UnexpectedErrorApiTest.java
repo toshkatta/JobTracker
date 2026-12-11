@@ -20,7 +20,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -153,7 +152,7 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
         mockMvc.perform(
             post(REGISTER_URL)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(credentials(UUID.randomUUID() + "@example.com", PASSWORD))
+                .content(credentials(newEmail(), PASSWORD))
         )
     );
   }
@@ -184,7 +183,7 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
     HttpResponse<String> response = sendFailingInFilter(
         HttpRequest.newBuilder(serverUri(REGISTER_URL))
             .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .POST(HttpRequest.BodyPublishers.ofString(credentials(UUID.randomUUID() + "@example.com", PASSWORD)))
+            .POST(HttpRequest.BodyPublishers.ofString(credentials(newEmail(), PASSWORD)))
     );
 
     assertDocumentedForwardedProblem(REGISTER_URL, response, 500, UNEXPECTED_ERROR_JSON);
@@ -210,7 +209,7 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
     HttpResponse<String> response = httpClient.send(
         HttpRequest.newBuilder(serverUri(LOGIN_URL + ";x=1"))
             .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-            .POST(HttpRequest.BodyPublishers.ofString(credentials(UUID.randomUUID() + "@example.com", PASSWORD)))
+            .POST(HttpRequest.BodyPublishers.ofString(credentials(newEmail(), PASSWORD)))
             .build(),
         HttpResponse.BodyHandlers.ofString()
     );
