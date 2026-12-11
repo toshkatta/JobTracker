@@ -11,6 +11,7 @@ Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring con
 - `-Djacoco.skip=true` drops the coverage agent (~4 s). The coverage report is only written by `verify`.
 - The test database container is reused between runs when `~/.testcontainers.properties` has `testcontainers.reuse.enable=true` (~10 s saved). Each run still starts from an empty schema.
 - Run `./mvnw verify` once, when the change is finished, not after every step.
+- Read the outcome from the console: drop `-q`, which prints nothing on success, and grep `Tests run:|FAIL`. `target/surefire-reports/` keeps the reports of deleted test classes until `./mvnw clean`, failures included.
 
 # Probing what the server really sends
 
