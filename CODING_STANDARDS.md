@@ -34,6 +34,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
 - **Settings come from configuration** when a deployment may change them (`@ConfigurationProperties` such as `JwtProperties`: lifetimes, URLs, page sizes), never from literals in main code. A value that must stay the same in every deployment, such as a password-hash parameter that stored hashes depend on, is a named constant. Secrets come from environment variables, never from a committed properties file.
+- **A setting only an annotation reads** (`@Scheduled(cron = "${…}")`) stays a plain property, not in a `@ConfigurationProperties` record: Spring resolves and checks it at startup.
 - **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.
 
 ## Errors and API docs
