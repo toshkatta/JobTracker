@@ -52,6 +52,8 @@ docker compose --profile app up --build
 
 The API is at http://localhost:8081. The first build takes a few minutes; later ones reuse cached layers. Stop everything with `docker compose --profile app down` (your data stays in the `pgdata` volume; add `-v` to delete it too).
 
+With the git hooks enabled (`git config core.hooksPath .githooks`), pulling `main` rebuilds and restarts a running API container, so it always serves the merged version. The old container keeps serving while the image builds, and a merge that changes only tickets, specs or docs leaves it running as it is.
+
 ### Option 2: run from source
 
 Prerequisites: JDK 25 and Docker (for the database).
@@ -111,7 +113,7 @@ Docker must be running: the integration tests start a throwaway PostgreSQL conta
 
 To reuse the test database container between runs (about 10 seconds faster per run), add `testcontainers.reuse.enable=true` to `~/.testcontainers.properties`; each run still starts from an empty schema. Remove the container with `docker rm -f $(docker ps -q --filter label=jobtracker.checkout)`.
 
-A pre-commit hook in `.githooks/` runs both style checks (no tests) before every commit. Enable it once per clone with `git config core.hooksPath .githooks`.
+Two hooks in `.githooks/`: `pre-commit` runs both style checks (no tests) before every commit, and `post-merge` rebuilds a running API container after `main` is pulled (see "Option 1"). Enable them once per clone with `git config core.hooksPath .githooks`.
 
 ## API overview
 
