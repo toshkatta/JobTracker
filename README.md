@@ -66,6 +66,8 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
+To run a client's end-to-end tests against this server, uncomment the two `app.rate-limit.*` lines in your `.env` first. A test suite registers and logs in many times from `localhost`, so within an hour the default limits (10 registrations an hour, 10 logins a minute) start answering `429`. Keep them commented out anywhere but your own machine.
+
 Flyway creates the schema automatically on startup. The credentials in `docker-compose.yaml` and `application.properties` are for local development only.
 
 ### API documentation
