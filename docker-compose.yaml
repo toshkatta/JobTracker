@@ -25,6 +25,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8081:8081"
+    # Hands the app your .env, so settings there (such as LOGIN_RATE_LIMIT) apply in Docker as they do from source
+    env_file: .env
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DOCS_ENABLED: "true"
