@@ -10,6 +10,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Before implementing a ticket, search the other open tickets in `.scratch/` for the schemas, fields and files it touches; overlapping tickets often record facts already checked
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- A ticket knows a client, JobTracker-UI included, only through what this repo publishes: the API docs and the README. It never names a client's code, tools, tests, scripts or tickets; a need a client raised is written as any client's need ("a client's end-to-end tests register many **Users**")
 
 ## Branches and pull requests
 

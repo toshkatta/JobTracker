@@ -26,8 +26,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Fails any API test whose response differs from what GET /docs says the endpoint returns: an undocumented status, a
- * body the schema rejects, or a field the schema doesn't list. The front end generates its types from /docs, so this
- * keeps them true to what the server sends.
+ * body the schema rejects, or a field the schema doesn't list. Clients generate their types from /docs, so this keeps
+ * them true to what the server sends.
  */
 final class ResponseMatchesDocs implements ResultMatcher {
 

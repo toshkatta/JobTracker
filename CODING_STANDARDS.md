@@ -61,6 +61,7 @@ Each request flows controller → service → repository. Each layer has one job
 ## Comments
 
 - **Comments explain why, not what:** the reason for a non-obvious choice, a constraint, a gotcha. If a comment restates the code, rename something instead.
+- **Comments and docs speak of clients, never of one client's insides.** A reason that comes from a client is written as any client's reason ("clients generate their types from /docs"); a client's code, tools, tests and tickets stay in its own repo.
 
 ## Docs
 

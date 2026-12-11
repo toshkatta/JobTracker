@@ -231,7 +231,7 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.tags[3].name").value("Notes"));
   }
 
-  // The front end generates its types from this document, so a field the server always sends must be required,
+  // Clients generate their types from this document, so a field the server always sends must be required,
   // or the generated type makes it optional. Comparing with the properties catches a new, unannotated field.
   @ParameterizedTest
   @ValueSource(
@@ -269,8 +269,8 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         );
   }
 
-  // The front end builds its error fixtures from the generated types, which keep only schema-property const, enum and
-  // example, so each shared error response carries its own schema with the exact title, status and fixed detail
+  // Type generators keep only schema-property const, enum and example, so each shared error response carries its own
+  // schema with the exact title, status and fixed detail for a client's generated types to hold them
   @ParameterizedTest(name = "{0}")
   @MethodSource("errorResponses")
   void openApiDocs_giveEachErrorResponseItsExactTitleStatusAndDetail(
