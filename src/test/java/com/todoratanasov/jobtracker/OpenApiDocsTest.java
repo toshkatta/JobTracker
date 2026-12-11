@@ -12,6 +12,7 @@ import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,43 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
 
   private JsonNode docsRoot() throws Exception {
     return jsonMapper.readTree(mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString());
+  }
+
+  /** Every operation in the docs, keyed "method path" so a failure names the operation rather than printing it. */
+  private static Map<String, JsonNode> operationsByName(JsonNode root) {
+    Map<String, JsonNode> operations = new TreeMap<>();
+    root.path("paths").properties().forEach(
+        path -> path.getValue().properties()
+            .forEach(operation -> operations.put(operation.getKey() + " " + path.getKey(), operation.getValue()))
+    );
+    return operations;
+  }
+
+  /** The response each operation that lists this status refers to, keyed like {@link #operationsByName}. */
+  private static Map<String, String> responseRefs(Map<String, JsonNode> operations, String status) {
+    Map<String, String> refs = new TreeMap<>();
+    operations.forEach((name, operation) -> {
+      JsonNode response = operation.path("responses").path(status);
+      if (!response.isMissingNode()) {
+        refs.put(name, response.path("$ref").asString());
+      }
+    });
+    return refs;
+  }
+
+  /** The given response for exactly the operations that match, keyed like {@link #operationsByName}. */
+  private static Map<String, String> sameRefFor(
+      Map<String, JsonNode> operations,
+      Predicate<JsonNode> matches,
+      String ref
+  ) {
+    Map<String, String> refs = new TreeMap<>();
+    operations.forEach((name, operation) -> {
+      if (matches.test(operation)) {
+        refs.put(name, ref);
+      }
+    });
+    return refs;
   }
 
   private static boolean returnsABody(JsonNode operation) {
@@ -109,19 +147,13 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   @Test
   void openApiDocs_list415OnEveryOperationWithABody_andNowhereElse() throws Exception {
     JsonNode root = docsRoot();
-    List<JsonNode> operations = root.path("paths").valueStream()
-        .flatMap(JsonNode::valueStream)
-        .toList();
+    Map<String, JsonNode> operations = operationsByName(root);
+    Map<String, String> withABody = sameRefFor(
+        operations, operation -> operation.has("requestBody"), "#/components/responses/UnsupportedMediaType"
+    );
 
-    assertThat(operations).filteredOn(operation -> operation.has("requestBody"))
-        .isNotEmpty()
-        .allSatisfy(
-            operation -> assertThat(operation.at("/responses/415/$ref").asString())
-                .isEqualTo("#/components/responses/UnsupportedMediaType")
-        );
-    assertThat(operations).filteredOn(operation -> !operation.has("requestBody"))
-        .isNotEmpty()
-        .allSatisfy(operation -> assertThat(operation.path("responses").has("415")).isFalse());
+    assertThat(withABody).isNotEmpty().hasSizeLessThan(operations.size());
+    assertThat(responseRefs(operations, "415")).isEqualTo(withABody);
     JsonNode unsupportedMediaType = root.at("/components/responses/UnsupportedMediaType");
     assertThat(unsupportedMediaType.at("/content/application~1problem+json/schema/$ref").asString())
         .isEqualTo("#/components/schemas/UnsupportedMediaTypeProblem");
@@ -134,16 +166,22 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   @Test
   void openApiDocs_list406OnEveryOperationReturningABody_andJsonSuccesses() throws Exception {
     JsonNode root = docsRoot();
-    List<JsonNode> operations = root.path("paths").valueStream().flatMap(JsonNode::valueStream).toList();
+    Map<String, JsonNode> operations = operationsByName(root);
+    Map<String, String> returningABody = sameRefFor(
+        operations, OpenApiDocsTest::returnsABody, "#/components/responses/NotAcceptable"
+    );
+    Map<String, List<String>> successMediaTypes = new TreeMap<>();
+    operations.forEach(
+        (name, operation) -> successMediaTypes.put(
+            name, successContents(operation).flatMap(content -> content.propertyNames().stream()).distinct().toList()
+        )
+    );
 
-    assertThat(operations).filteredOn(OpenApiDocsTest::returnsABody).isNotEmpty().allSatisfy(operation -> {
-      assertThat(operation.at("/responses/406/$ref").asString()).isEqualTo("#/components/responses/NotAcceptable");
-      successContents(operation)
-          .forEach(content -> assertThat(content.propertyNames()).containsExactly("application/json"));
-    });
-    assertThat(operations).filteredOn(operation -> !returnsABody(operation))
-        .isNotEmpty()
-        .allSatisfy(operation -> assertThat(operation.path("responses").has("406")).isFalse());
+    assertThat(returningABody).isNotEmpty().hasSizeLessThan(operations.size());
+    assertThat(responseRefs(operations, "406")).isEqualTo(returningABody);
+    assertThat(successMediaTypes).allSatisfy(
+        (name, mediaTypes) -> assertThat(mediaTypes).as(name).isSubsetOf("application/json")
+    );
     assertThat(root.at("/components/responses/NotAcceptable/content/application~1problem+json/schema/$ref").asString())
         .isEqualTo("#/components/schemas/NotAcceptableProblem");
   }
@@ -269,27 +307,18 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   // Any operation can fail unexpectedly, so every one lists the 500
   @Test
   void openApiDocs_list500OnEveryOperation() throws Exception {
-    List<JsonNode> operations = docsRoot().path("paths").valueStream().flatMap(JsonNode::valueStream).toList();
+    Map<String, JsonNode> operations = operationsByName(docsRoot());
 
-    assertThat(operations).isNotEmpty().allSatisfy(
-        operation -> assertThat(operation.at("/responses/500/$ref").asString())
-            .isEqualTo("#/components/responses/InternalServerError")
-    );
+    assertThat(operations).isNotEmpty();
+    assertThat(responseRefs(operations, "500"))
+        .isEqualTo(sameRefFor(operations, operation -> true, "#/components/responses/InternalServerError"));
   }
 
   // Only the routes that take a noteId can find the job application but not the note
   @Test
   void openApiDocs_referNoteRoutesWithANoteIdToNoteNotFound_andTheRestToJobApplicationNotFound() throws Exception {
     JsonNode root = docsRoot();
-    Map<String, String> notFoundByOperation = new TreeMap<>();
-    root.path("paths").properties().forEach(
-        path -> path.getValue().properties().forEach(operation -> {
-          JsonNode notFound = operation.getValue().at("/responses/404/$ref");
-          if (!notFound.isMissingNode()) {
-            notFoundByOperation.put(operation.getKey() + " " + path.getKey(), notFound.asString());
-          }
-        })
-    );
+    Map<String, String> notFoundByOperation = responseRefs(operationsByName(root), "404");
 
     String jobApplicationNotFound = "#/components/responses/JobApplicationNotFound";
     String noteNotFound = "#/components/responses/NoteNotFound";

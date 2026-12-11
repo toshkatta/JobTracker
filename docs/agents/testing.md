@@ -19,6 +19,8 @@ Before writing a framework behaviour into a ticket, a spec or the API docs (a he
 
 A claim about every route needs one probe per kind of route it covers: one that returns a body, a 204, a public one, a protected one. A claim backed by fewer probes names the routes it was seen on. (Ticket 05 of docs-drift said a 406 happens on any route after probing only routes with a body; the 204 routes never send one.)
 
+Before recording a gap between the docs and the server as unreachable, probe for a real request that reaches it. A firewall rejection or a malformed URL often does. (Ticket 02 of error-contract called the `/error` body gap hypothetical; a `;` in the path reached it.)
+
 ## A throwaway probe test (usually cheapest)
 
 1. Write a test class extending `AbstractIntegrationTest` that performs the request and prints what you need:
@@ -41,6 +43,8 @@ A claim about every route needs one probe per kind of route it covers: one that 
 4. Delete the probe class.
 
 To see how the behaviour was before a change, revert the main-code change for one probe run, then restore it.
+
+A controller in `src/test` sits in the app's package, so `WebConfig` maps it under `/api` like the real ones. Map it without the prefix and request `ApiPaths.API_PREFIX + path`.
 
 ## The running app
 
