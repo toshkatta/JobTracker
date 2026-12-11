@@ -189,7 +189,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Flyway owns the schema.** Hibernate only validates it (`ddl-auto=validate`).
 - **Tests treat the API as a black box.** Integration tests send real requests through the full security filter chain to a real database. Test DTOs are deliberately separate from the production ones, so renaming a JSON field breaks a test.
 - **The API docs are checked against the server.** Every response an integration test receives is validated against the OpenAPI document: an undocumented status, a body the schema rejects, or a field the schema doesn't list fails the test. Clients generate their types from the docs, so the docs must say exactly what the server sends.
-- **Error responses are documented once, with their exact text.** Shared `problem+json` responses live in the OpenAPI config and are referenced from every endpoint. Each has its own schema giving its exact status and title, and its detail where that never changes, so a client's generated types can tell a wrong fixture from a right one; every error response a test receives is checked against those values. Errors Spring adds by an operation's shape (the `415` on any request body, the `406` on any response body, the `500` on every operation) are added to the docs the same way, so a new endpoint can't forget them.
+- **Error responses are documented once, with their exact text.** Shared `problem+json` responses live in the OpenAPI config and are referenced from every endpoint. Each has its own schema giving its exact status and title, and its detail where that never changes, so a client's generated types can tell a wrong fixture from a right one; every error response a test receives is checked against those values. Errors Spring adds by an operation's shape (the `415` on any request body, the `406` on any response body, the `400` for a malformed URL and the `500` on every operation) are added to the docs the same way, so a new endpoint can't forget them.
 - **A server failure names nothing internal.** Every `500` has the same fixed detail, `An unexpected error occurred`; the exception itself goes only to the log.
 - **A small, layered container image.** A multi-stage build keeps the compiler and Maven out of the final image, the Spring Boot jar is split into layers so code changes rebuild only the small top layer, and the app runs as a non-root user. No secrets are baked in; the JWT secret is passed at runtime.
 - **Profiles.** `prod` is a profile, not a separate build: the same image runs everywhere and behavior is switched with environment variables.
@@ -201,6 +201,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
 - No roles or companies yet; every account is a regular user.
 - The OpenAPI document and Swagger UI are off in the `prod` profile unless `DOCS_ENABLED=true`, which turns both on.
+- An encoded slash in the path (`%2F`, as in `/api/job-applications/a%2Fb`) gets a `400` HTML page from Tomcat, not a `problem+json` body: Tomcat rejects it before the request reaches the application.
 - The database credentials in `docker-compose.yaml` are local development values and must be replaced in any real deployment.
 
 ## Roadmap
