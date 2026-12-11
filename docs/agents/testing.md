@@ -60,7 +60,12 @@ A controller in `src/test` sits in the app's package, so `WebConfig` maps it und
 
 ## The running app
 
-`docker compose --profile app up --build` serves the API at **http://localhost:8081** (the prod profile with docs on). Port 8080 on this machine belongs to an unrelated app.
+The developer's API runs all the time in Docker at **http://localhost:8081** (`docker compose --profile app up -d --build`: the prod profile with docs on), with their data and the raised rate limits from their `.env`. Pulling `main` rebuilds it (`.githooks/post-merge`). Port 8080 on this machine belongs to an unrelated app.
+
+A probe against a real server leaves that one alone:
+
+- Start your own on a free port: the built jar from the repo root (so it reads `.env`) with `--server.port=8091`, after `ss -ltn | grep ':809'` shows the port free. On 8081 your server fails to bind, and your health check and probes answer from the developer's API.
+- The jar shares the developer's database, so delete any rows a probe creates. When only the status matters, send an invalid body: a `400` still counts against the rate limits and creates no row.
 
 ## What ships in production
 
