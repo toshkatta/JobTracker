@@ -8,13 +8,13 @@ API clients see no change: an expired token answers the same 401 whether its row
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `RefreshTokenService` deletes every row of each family whose newest `expires_at` is at or before a given instant, in one statement, and returns how many rows it deleted. "At or before" matches `RefreshToken.isExpired`. A family with any token still valid keeps all its rows, used and revoked ones included
-- [ ] A scheduled job calls it with the current time and logs the count at INFO. The schedule is a cron in configuration (`app.jwt.refresh-cleanup-cron`), daily at 03:00 UTC by default (`zone = "UTC"`). Two instances running it at once are harmless, since the delete is idempotent
-- [ ] `application-test.properties` sets the cron to `-` (Spring's "disabled"), so the job never fires during a test; the tests call it directly
-- [ ] README: drop "Expired refresh tokens are not cleaned up yet" from "Known limitations"; add a "Design decisions" bullet saying whole families are deleted once their newest token expires, so Token Reuse detection keeps working
-- [ ] Tests, in a new `RefreshTokenCleanupTest` extending `AbstractIntegrationTest`. No endpoint can tell a deleted row from an expired one, so these tests call the job with a chosen instant and count rows through `RefreshTokenRepository`, an exception to CODING_STANDARDS' black-box rule that the class comment states. Tokens are still created through the endpoints (login, refresh):
+- [x] `RefreshTokenService` deletes every row of each family whose newest `expires_at` is at or before a given instant, in one statement, and returns how many rows it deleted. "At or before" matches `RefreshToken.isExpired`. A family with any token still valid keeps all its rows, used and revoked ones included
+- [x] A scheduled job calls it with the current time and logs the count at INFO. The schedule is a cron in configuration (`app.jwt.refresh-cleanup-cron`), daily at 03:00 UTC by default (`zone = "UTC"`). Two instances running it at once are harmless, since the delete is idempotent
+- [x] `application-test.properties` sets the cron to `-` (Spring's "disabled"), so the job never fires during a test; the tests call it directly
+- [x] README: drop "Expired refresh tokens are not cleaned up yet" from "Known limitations"; add a "Design decisions" bullet saying whole families are deleted once their newest token expires, so Token Reuse detection keeps working
+- [x] Tests, in a new `RefreshTokenCleanupTest` extending `AbstractIntegrationTest`. No endpoint can tell a deleted row from an expired one, so these tests call the job with a chosen instant and count rows through `RefreshTokenRepository`, an exception to CODING_STANDARDS' black-box rule that the class comment states. Tokens are still created through the endpoints (login, refresh):
   - a family whose newest token has expired is deleted, used tokens included
   - a family with a used token past its expiry and a newest token still valid keeps every row (pick the instant between the two `expires_at` values, read from the repository), and presenting that used token over HTTP still revokes the family: the newest token then answers 401
   - another family that hasn't expired is untouched by the same run

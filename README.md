@@ -180,6 +180,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 
 - **Ownership returns 404, not 403.** Asking for another user's job application is indistinguishable from asking for one that doesn't exist, so ids can't be probed. Every repository query includes the owner.
 - **Refresh token rotation with reuse detection.** Refresh tokens are random 256-bit values stored only as SHA-256 hashes. Each is single-use. Presenting an already-used token revokes the whole token family, because it signals theft. Logout revokes the family.
+- **Expired refresh tokens are deleted a whole family at a time.** A daily job deletes a token family once its newest token has expired, used tokens included. Deleting each token at its own expiry would drop a used token's row while a newer one is still valid, and a stolen used token would then get a plain `401` instead of revoking the family.
 - **Browsers get the refresh token in a cookie, mobile clients in the body.** A mobile app can keep the refresh token in the platform's secure storage. A browser app has nowhere to keep it that JavaScript can't read, so one injected script could steal a 7-day credential. The `/auth/web/*` endpoints therefore set it in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `Path=/api/auth/web`, and return only the short-lived access token in the body, which the app keeps in memory. Both variants issue tokens through the same `AuthService`; only the transport differs.
 - **No CORS or CSRF configuration.** Browser clients call the API same-origin (through a reverse proxy or dev-server proxy), so no CORS rules are needed, and that is what makes `SameSite=Strict` workable. CSRF protection stays disabled because the cookie is only sent same-site and only to `/api/auth/web/*`, where the most a forged request could do is refresh tokens (whose response it cannot read) or log the user out.
 - **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs an Argon2id comparison so response times match.
@@ -197,7 +198,6 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 ## Known limitations
 
 - No rate limiting. Combined with the `409` on registration, email enumeration is possible. A production system would add rate limiting or an email-verification flow.
-- Expired refresh tokens are not cleaned up yet.
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
 - No roles or companies yet; every account is a regular user.
 - The OpenAPI document and Swagger UI are off in the `prod` profile unless `DOCS_ENABLED=true`, which turns both on.

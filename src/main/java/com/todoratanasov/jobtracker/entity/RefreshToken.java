@@ -65,4 +65,8 @@ public class RefreshToken {
   public UUID getFamilyId() {
     return familyId;
   }
+
+  public Instant getExpiresAt() {
+    return expiresAt;
+  }
 }
