@@ -261,7 +261,19 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         Arguments.of("NoteNotFound", 404, List.of("Job application not found", "Note not found"), null),
         Arguments.of("EmailConflict", 409, List.of("Email already registered"), null),
         Arguments.of("UnsupportedMediaType", 415, List.of("Unsupported Media Type"), null),
-        Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null)
+        Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null),
+        Arguments.of("InternalServerError", 500, List.of("Internal Server Error"), "An unexpected error occurred")
+    );
+  }
+
+  // Any operation can fail unexpectedly, so every one lists the 500
+  @Test
+  void openApiDocs_list500OnEveryOperation() throws Exception {
+    List<JsonNode> operations = docsRoot().path("paths").valueStream().flatMap(JsonNode::valueStream).toList();
+
+    assertThat(operations).isNotEmpty().allSatisfy(
+        operation -> assertThat(operation.at("/responses/500/$ref").asString())
+            .isEqualTo("#/components/responses/InternalServerError")
     );
   }
 

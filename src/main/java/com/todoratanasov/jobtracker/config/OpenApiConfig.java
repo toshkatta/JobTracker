@@ -84,6 +84,7 @@ public class OpenApiConfig {
   public static final String INVALID_REFRESH_COOKIE = "#/components/responses/InvalidRefreshCookie";
   private static final String UNSUPPORTED_MEDIA_TYPE = "#/components/responses/UnsupportedMediaType";
   private static final String NOT_ACCEPTABLE = "#/components/responses/NotAcceptable";
+  private static final String INTERNAL_SERVER_ERROR = "#/components/responses/InternalServerError";
 
   private static final String SCHEMAS_PREFIX = "#/components/schemas/";
   private static final String PROBLEM_SCHEMA_REF = SCHEMAS_PREFIX + "Problem";
@@ -229,13 +230,21 @@ public class OpenApiConfig {
           List.of(HttpStatus.NOT_ACCEPTABLE.getReasonPhrase()),
           exampleDetail("Acceptable representations: [application/json, application/*+json].")
       );
+      addProblem(
+          components, "InternalServerError",
+          "The server failed to handle the request. Nothing about the request was wrong; retrying later may work.",
+          HttpStatus.INTERNAL_SERVER_ERROR,
+          List.of(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase()),
+          fixedDetail(GlobalExceptionHandler.UNEXPECTED_ERROR_DETAIL)
+      );
     };
   }
 
   // Spring answers 406 on any operation that writes a success body (a 204 never negotiates) and 415 on any that reads
-  // one, so the docs add them from the operation's shape instead of relying on each endpoint to remember them
+  // one, and any operation can fail with a 500, so the docs add them from the operation's shape instead of relying on
+  // each endpoint to remember them
   @Bean
-  public OpenApiCustomizer contentNegotiationErrors() {
+  public OpenApiCustomizer errorsAnyOperationCanReturn() {
     return openApi -> openApi.getPaths().values().stream()
         .flatMap(pathItem -> pathItem.readOperations().stream())
         .forEach(operation -> {
@@ -245,6 +254,7 @@ public class OpenApiConfig {
           if (operation.getRequestBody() != null) {
             operation.getResponses().addApiResponse("415", new ApiResponse().$ref(UNSUPPORTED_MEDIA_TYPE));
           }
+          operation.getResponses().addApiResponse("500", new ApiResponse().$ref(INTERNAL_SERVER_ERROR));
         });
   }
 
