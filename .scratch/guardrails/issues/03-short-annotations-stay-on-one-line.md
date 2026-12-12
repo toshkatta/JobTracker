@@ -16,14 +16,22 @@ API clients see no change.
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The snippet above, written on one line and run through `./mvnw spotless:apply`, keeps `@TextLength(max = 100)` whole
-- [ ] `./mvnw spotless:apply` on the current tree changes nothing else, or the changes are shown in the pull request and look right to the developer
-- [ ] If no setting works: the CODING_STANDARDS.md line, and a Comment here listing the settings tried
+- [ ] The snippet above, written on one line and run through `./mvnw spotless:apply`, keeps `@TextLength(max = 100)` whole (no setting does: see the last Comment)
+- [x] `./mvnw spotless:apply` on the current tree changes nothing else, or the changes are shown in the pull request and look right to the developer
+- [x] If no setting works: the CODING_STANDARDS.md line, and a Comment here listing the settings tried
 
 ## Comments
 
 Written on 2026-12-12 in the retro of `text-length/01`. The developer's standing rule is that odd formatter output is fixed in `java-formatter.xml`, not worked around in the code.
 
 Added on 2026-12-12, in the formatting check behind `04`: method parameters wrap the same way. A long `@Parameter` stays whole, and the short annotation after it is split, as in `WebAuthController.refresh` and `logout` (`@CookieValue(` / `name = …,` / `required = false` / `) @Nullable String refreshToken`) and `JobApplicationController.list` (`@RequestParam(` / `required = false` / `) JobApplicationStatus status`). Whatever fixes record components should fix these too; check `alignment_for_parameters_in_method_declaration` as well, and reformat those three.
+
+Implemented on 2026-12-12: no setting gives the target, so CODING_STANDARDS.md now says to write a long `@Schema` or `@Parameter` over several lines. Each setting was tried on a probe of the snippet above plus the three parameters, with JDT 3.47 (Spotless 3.12.0):
+
+- `alignment_for_arguments_in_annotation` `16`, `80`; `alignment_for_record_components` `48`; `wrap_outer_expressions_when_nested` `false`; `parentheses_positions_in_annotation` `common_lines` (keeps `@TextLength(` split and moves `)` up); `alignment_for_parameters_in_method_declaration` `48`: no change to which annotation is split.
+- `alignment_for_annotations_on_field`, `_on_parameter`, `_on_local_variable` and `alignment_for_type_annotations` `16`, and `insert_new_line_after_annotation_on_parameter` `insert`: no effect on record components at all.
+- The formatter splits whichever annotation needs the fewest new lines, so the short one loses. In methods, `alignment_for_annotations_on_parameter` `16` or `20` keeps every annotation whole by putting the long one on its own line, at the same indent as the parameters, where it reads like a parameter of its own. Records can't follow it either, so one hand-written shape for both was kept instead.
+
+The three parameters now use that shape: `@Parameter(` / `description = …` / `) @CookieValue(name = REFRESH_COOKIE, required = false) @Nullable String refreshToken`.

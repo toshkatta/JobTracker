@@ -59,9 +59,9 @@ public class JobApplicationController {
   @GetMapping
   public PagedModel<JobApplicationResponse> list(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-      @Parameter(description = "Only return job applications with this status") @RequestParam(
-          required = false
-      ) JobApplicationStatus status,
+      @Parameter(
+          description = "Only return job applications with this status"
+      ) @RequestParam(required = false) JobApplicationStatus status,
       @ParameterObject Pageable pageable
   ) {
     return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), status, pageable));

@@ -97,10 +97,9 @@ public class WebAuthController {
   @ApiResponse(responseCode = "401", ref = OpenApiConfig.INVALID_REFRESH_COOKIE)
   @PostMapping(ApiPaths.REFRESH)
   public ResponseEntity<WebTokenResponse> refresh(
-      @Parameter(description = "Set by web login; the browser sends it automatically") @CookieValue(
-          name = REFRESH_COOKIE,
-          required = false
-      ) @Nullable String refreshToken
+      @Parameter(
+          description = "Set by web login; the browser sends it automatically"
+      ) @CookieValue(name = REFRESH_COOKIE, required = false) @Nullable String refreshToken
   ) {
     if (refreshToken == null) {
       throw new InvalidRefreshTokenException();
@@ -128,10 +127,9 @@ public class WebAuthController {
   )
   @PostMapping(ApiPaths.LOGOUT)
   public ResponseEntity<Void> logout(
-      @Parameter(description = "Set by web login; the browser sends it automatically") @CookieValue(
-          name = REFRESH_COOKIE,
-          required = false
-      ) @Nullable String refreshToken
+      @Parameter(
+          description = "Set by web login; the browser sends it automatically"
+      ) @CookieValue(name = REFRESH_COOKIE, required = false) @Nullable String refreshToken
   ) {
     if (refreshToken != null) {
       service.logout(refreshToken);
