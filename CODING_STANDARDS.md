@@ -29,7 +29,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 ## Data and types
 
-- **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@Size`) on request fields and `@Schema` on every field.
+- **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@TextLength`) on request fields and `@Schema` on every field.
 - **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
 - **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.

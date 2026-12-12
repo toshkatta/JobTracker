@@ -53,6 +53,17 @@ public class NotesApiTest extends AbstractIntegrationTest {
     );
   }
 
+  /** Sends the POST without checking the outcome, for tests that expect it to fail. */
+  private ResultActions postNote(TestUser user, UUID jobApplicationId, String content) throws Exception {
+    return mockMvc.perform(
+        post(NOTES_URL, jobApplicationId)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"content": "%s", "important": false}""".formatted(content))
+    );
+  }
+
   private NoteBody[] listNotes(TestUser user, UUID jobApplicationId) throws Exception {
     return readBody(
         mockMvc.perform(
@@ -258,20 +269,29 @@ public class NotesApiTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void create_countsContentInCodePoints_upTo2000() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody kawasaki = jobApplications.create(user, "Kawasaki");
+    String twoThousandEmoji = "🚀".repeat(2000);
+
+    NoteBody created = createNote(user, kawasaki.id(), twoThousandEmoji, false);
+    ErrorBody error = readBody(
+        postNote(user, kawasaki.id(), twoThousandEmoji + "🚀").andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(created.content()).isEqualTo(twoThousandEmoji);
+    assertThat(error.errors()).containsExactly(new FieldErrorBody("content", "length must be at most 2000 characters"));
+  }
+
+  @Test
   void create_withContentOverMaxLength_returns400_andStoresNothing() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody kawasaki = jobApplications.create(user, "Kawasaki");
     String tooLongContent = "a".repeat(2001);
 
     ErrorBody error = readBody(
-        mockMvc.perform(
-            post(NOTES_URL, kawasaki.id())
-                .header(HttpHeaders.AUTHORIZATION, user.authorization())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"content": "%s", "important": false}""".formatted(tooLongContent))
-        )
-            .andExpect(status().isBadRequest()),
+        postNote(user, kawasaki.id(), tooLongContent).andExpect(status().isBadRequest()),
         ErrorBody.class
     );
 

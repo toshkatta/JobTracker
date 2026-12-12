@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,6 +52,14 @@ public class AuthApiTest extends AbstractIntegrationTest {
   private void assertRejectsThePassword(ResultActions result) throws Exception {
     ErrorBody error = readBody(result.andExpect(status().isBadRequest()), ErrorBody.class);
     assertThat(error.errors()).extracting(FieldErrorBody::field).containsExactly("password");
+  }
+
+  /** A new, valid email of the given length, in labels short enough for @Email. */
+  private static String emailOfLength(int length) {
+    String localPart = UUID.randomUUID().toString().replace("-", "") + "@";
+    String labels = "a".repeat(61) + "." + "b".repeat(61) + "." + "c".repeat(61) + ".";
+    String tld = ".com";
+    return localPart + labels + "d".repeat(length - localPart.length() - labels.length() - tld.length()) + tld;
   }
 
   @Test
@@ -95,6 +104,18 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
     postRegister(email, password + "b").andExpect(status().isCreated());
     postLogin(email, password + "c").andExpect(status().isUnauthorized());
+  }
+
+  // @Email refuses every character outside the BMP, so a valid email is as long in UTF-16 units as in code points
+  @Test
+  void register_acceptsAnEmailUpTo255Characters() throws Exception {
+    postRegister(emailOfLength(255), PASSWORD).andExpect(status().isCreated());
+
+    ErrorBody error = readBody(
+        postRegister(emailOfLength(256), PASSWORD).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+    assertThat(error.errors()).containsExactly(new FieldErrorBody("email", "length must be at most 255 characters"));
   }
 
   @Test
