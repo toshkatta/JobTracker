@@ -50,7 +50,9 @@ public class SecurityApiTest extends AbstractIntegrationTest {
   void protectedEndpoint_withTamperedToken_returnsTheSameProblem_andNamesTheErrorInTheChallenge() throws Exception {
     TestUser user = registerAndLogin();
     String withoutToken = mockMvc.perform(get(JOB_APPLICATIONS_URL))
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     String tampered = mockMvc.perform(
         get(JOB_APPLICATIONS_URL).header(HttpHeaders.AUTHORIZATION, user.authorization() + "x")
@@ -58,7 +60,9 @@ public class SecurityApiTest extends AbstractIntegrationTest {
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("error=\"invalid_token\"")))
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     assertThat(tampered).isEqualTo(withoutToken);
   }

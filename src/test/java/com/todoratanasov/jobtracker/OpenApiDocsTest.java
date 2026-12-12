@@ -1,5 +1,6 @@
 package com.todoratanasov.jobtracker;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -35,10 +36,13 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   /** Every operation in the docs, keyed "method path" so a failure names the operation rather than printing it. */
   private static Map<String, JsonNode> operationsByName(JsonNode root) {
     Map<String, JsonNode> operations = new TreeMap<>();
-    root.path("paths").properties().forEach(
-        path -> path.getValue().properties()
-            .forEach(operation -> operations.put(operation.getKey() + " " + path.getKey(), operation.getValue()))
-    );
+    root.path("paths")
+        .properties()
+        .forEach(
+            path -> path.getValue()
+                .properties()
+                .forEach(operation -> operations.put(operation.getKey() + " " + path.getKey(), operation.getValue()))
+        );
     return operations;
   }
 
@@ -74,7 +78,9 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   }
 
   private static Stream<JsonNode> successContents(JsonNode operation) {
-    return operation.path("responses").properties().stream()
+    return operation.path("responses")
+        .properties()
+        .stream()
         .filter(response -> isSuccessStatus(response.getKey()))
         .map(response -> response.getValue().path("content"))
         .filter(content -> !content.isMissingNode());
@@ -164,7 +170,9 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     JsonNode root = docsRoot();
     Map<String, JsonNode> operations = operationsByName(root);
     Map<String, String> withABody = sameRefFor(
-        operations, operation -> operation.has("requestBody"), "#/components/responses/UnsupportedMediaType"
+        operations,
+        operation -> operation.has("requestBody"),
+        "#/components/responses/UnsupportedMediaType"
     );
 
     assertThat(withABody).isNotEmpty().hasSizeLessThan(operations.size());
@@ -183,12 +191,15 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     JsonNode root = docsRoot();
     Map<String, JsonNode> operations = operationsByName(root);
     Map<String, String> returningABody = sameRefFor(
-        operations, OpenApiDocsTest::returnsABody, "#/components/responses/NotAcceptable"
+        operations,
+        OpenApiDocsTest::returnsABody,
+        "#/components/responses/NotAcceptable"
     );
     Map<String, List<String>> successMediaTypes = new TreeMap<>();
     operations.forEach(
         (name, operation) -> successMediaTypes.put(
-            name, successContents(operation).flatMap(content -> content.propertyNames().stream()).distinct().toList()
+            name,
+            successContents(operation).flatMap(content -> content.propertyNames().stream()).distinct().toList()
         )
     );
 
@@ -205,7 +216,9 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   void openApiDocs_areAlsoServedAsYaml() throws Exception {
     String yaml = mockMvc.perform(get(ApiPaths.API_DOCS + ".yaml"))
         .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     assertThat(yaml).startsWith("openapi:");
   }
@@ -367,14 +380,14 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     String jobApplicationNotFound = "#/components/responses/JobApplicationNotFound";
     String noteNotFound = "#/components/responses/NoteNotFound";
     assertThat(notFoundByOperation).containsExactlyInAnyOrderEntriesOf(
-        Map.of(
-            "get /api/job-applications/{id}", jobApplicationNotFound,
-            "put /api/job-applications/{id}", jobApplicationNotFound,
-            "delete /api/job-applications/{id}", jobApplicationNotFound,
-            "get /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound,
-            "post /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound,
-            "put /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound,
-            "delete /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound
+        Map.ofEntries(
+            entry("get /api/job-applications/{id}", jobApplicationNotFound),
+            entry("put /api/job-applications/{id}", jobApplicationNotFound),
+            entry("delete /api/job-applications/{id}", jobApplicationNotFound),
+            entry("get /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound),
+            entry("post /api/job-applications/{jobApplicationId}/notes", jobApplicationNotFound),
+            entry("put /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound),
+            entry("delete /api/job-applications/{jobApplicationId}/notes/{noteId}", noteNotFound)
         )
     );
     assertThat(root.at("/components/responses/NotFound").isMissingNode()).isTrue();

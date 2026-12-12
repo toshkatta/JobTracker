@@ -107,7 +107,9 @@ final class ResponseMatchesDocs implements ResultMatcher {
 
   private Optional<JsonNode> findOperation(String path, String method) throws Exception {
     // Literal paths win over templated ones, so /api/auth/web/login never matches a {param} route
-    return docs().path("paths").properties().stream()
+    return docs().path("paths")
+        .properties()
+        .stream()
         .filter(entry -> pathPattern(entry.getKey()).matcher(path).matches())
         .min(Comparator.comparingLong(entry -> entry.getKey().chars().filter(c -> c == '{').count()))
         .map(Map.Entry::getValue)
@@ -132,14 +134,17 @@ final class ResponseMatchesDocs implements ResultMatcher {
 
   private JsonNode docs() throws Exception {
     if (docs == null) {
-      String json = MockMvcBuilders.webAppContextSetup(context).build()
+      String json = MockMvcBuilders.webAppContextSetup(context)
+          .build()
           .perform(get(ApiPaths.API_DOCS))
           .andReturn()
           .getResponse()
           .getContentAsString();
       ObjectNode parsed = (ObjectNode) jsonMapper.readTree(json);
       // A field the server sends but the docs leave out is drift too, so no schema accepts unlisted fields
-      parsed.path("components").path("schemas").valueStream()
+      parsed.path("components")
+          .path("schemas")
+          .valueStream()
           .filter(schema -> schema.has("properties"))
           .forEach(schema -> ((ObjectNode) schema).put("additionalProperties", false));
       docs = parsed;

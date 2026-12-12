@@ -43,7 +43,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request
   ) {
-    List<FieldViolation> errors = ex.getBindingResult().getFieldErrors().stream()
+    List<FieldViolation> errors = ex.getBindingResult()
+        .getFieldErrors()
+        .stream()
         .map(
             error -> new FieldViolation(
                 error.getField(),

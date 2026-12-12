@@ -1,5 +1,7 @@
 package com.todoratanasov.jobtracker.service;
 
+import static java.util.Map.entry;
+
 import com.todoratanasov.jobtracker.entity.JobApplication;
 import com.todoratanasov.jobtracker.error.InvalidSortException;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
@@ -29,9 +31,9 @@ public class JobApplicationListQuery {
   private static final Sort TIEBREAKER = Sort.by(Sort.Direction.DESC, "id");
 
   /** Sortable fields stored somewhere else than an entity property of the same name. */
-  private static final Map<String, String> ENTITY_PATHS = Map.of(
-      "createdAt", "timestamps.createdAt",
-      "updatedAt", "timestamps.updatedAt"
+  private static final Map<String, String> ENTITY_PATHS = Map.ofEntries(
+      entry("createdAt", "timestamps.createdAt"),
+      entry("updatedAt", "timestamps.updatedAt")
   );
 
   private final JobApplicationRepository repository;

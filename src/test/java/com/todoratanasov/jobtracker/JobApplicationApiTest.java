@@ -401,7 +401,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             .content("not json")
     )
         .andExpect(status().isUnsupportedMediaType())
-        .andReturn().getResponse();
+        .andReturn()
+        .getResponse();
 
     assertThat(create.getContentType()).isEqualTo(login.getContentType());
     assertThat(create.getHeader(HttpHeaders.ACCEPT)).isEqualTo(login.getHeader(HttpHeaders.ACCEPT));
