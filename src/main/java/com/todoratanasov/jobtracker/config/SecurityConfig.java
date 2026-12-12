@@ -42,7 +42,9 @@ public class SecurityConfig {
           ApiPaths.SWAGGER_UI + "/**",
           ApiPaths.SWAGGER_UI + ".html",
           ApiPaths.ACTUATOR_HEALTH + "/**"
-      ).<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher).toList()
+      )
+          .<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher)
+          .toList()
   );
 
   // Argon2id at the OWASP Password Storage Cheat Sheet's minimum. Unlike BCrypt it has no 72-byte input limit.

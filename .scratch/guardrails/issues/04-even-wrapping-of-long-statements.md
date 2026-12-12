@@ -51,7 +51,7 @@ API clients see no change.
 
 **Status:** done
 
-- [x] Each "now" above, written on one line in a probe file and run through `./mvnw spotless:apply`, comes out in its target shape; the probe is deleted afterwards
+- [x] Each "now" above, written on one line in a probe file and run through `./mvnw spotless:apply`, comes out in its target shape, except item 1's +2 indent (see the last Comment); the probe is deleted afterwards
 - [x] `./mvnw spotless:apply` on the current tree: every file it changes is in the pull request and looks right to the developer. Expected: `OpenApiConfig`'s `WWW-Authenticate` header, and any chain or condition that wrapped unevenly
 - [x] Where no setting gives the target, a Comment here lists the settings tried, and CODING_STANDARDS.md gets one line saying how to write that construct by hand
 - [x] Unwrapped code (lines under 120 characters) is unchanged: no setting may wrap a line that fits
@@ -71,7 +71,7 @@ Implemented on 2026-12-12 with six settings in `config/java-formatter.xml`:
 | 4 | `alignment_for_arguments_in_method_invocation` | `16` | `48` (one argument per line) |
 | 5 | `indent_switchstatements_compare_to_switch` | `false` | `true` |
 
-Short lines are untouched: a probe's short `if`, `for`, ternary, chain and `switch` kept their one line.
+Short lines are untouched: a probe's short `if`, `for`, ternary, chain and `switch` kept their one line. A long `return a && b && c` was in the probe too, and now puts one operand per line.
 
 Not reached: item 1's indent. Inside `if (` and `while (` the first operand stays at +2, where `for` and `try` use +4. The other operands now line up one per line at +4 under it. Tried with `alignment_for_logical_operator` `20`, `50` and `52` (the indent bits) and `wrap_outer_expressions_when_nested` `false`; none moves it, and writing it by hand doesn't help, because the formatter re-indents. So CODING_STANDARDS.md gets no line for it.
 
@@ -79,3 +79,12 @@ The developer chose two costs, asked before applying:
 
 - Item 4's chain setting also splits chains that read well together: `.andReturn().getResponse().getContentAsString()` takes 3 lines, `x.entrySet().stream()` takes 2, and Spring Security's `.requestMatchers(PUBLIC_ROUTES).permitAll()` pairs are split in `SecurityConfig`. Chosen for one rule enforced everywhere, the same one google-java-format applies.
 - One argument per line splits a `Map.of(key, value, …)` into one line per key and value. The two multi-line ones (`JobApplicationListQuery.ENTITY_PATHS`, a test in `OpenApiDocsTest`) became `Map.ofEntries(entry(key, value), …)` so each pair stays on one line.
+
+Added in review: ten chains still ended on the line that closes their argument list (`).andReturn().getResponse();`, `).andExpect(…)`, `).<RequestMatcher>map(…).toList()`). They were laid out before this change, and with `join_wrapped_lines=false` the formatter keeps their old breaks. Written on one line, the same statements come out in item 4's target, so they were rewritten by hand: `mockMvc` / `.perform(…)` / `.andExpect(…)`, one call per line. `Comparator` / `.comparingInt(…)` in `OpenApiConfig.orderedPaths` was joined the same way.
+
+Two shapes the settings don't reach, now a line in CODING_STANDARDS.md ("Formatting Spotless can't fix"), because the formatter keeps them once they're written by hand:
+
+- A chain inside an argument (`post(LOGIN_URL).contentType(…).content(…)` inside `.perform(…)`): the formatter packs its first calls on one line and wraps only the rest.
+- A static call whose arguments wrap (`Stream.of(…)`): the formatter puts `Stream` alone on a line above `.of(`.
+
+`alignment_for_selector_in_method_invocation` `48` and `64`, and `wrap_outer_expressions_when_nested` `false`, were tried for these; the first two reformat 28 files, and the last brings back `).andReturn()`.

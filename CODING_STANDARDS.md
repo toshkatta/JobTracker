@@ -7,6 +7,7 @@ The rules a review checks a diff against. Formatting and import order (Spotless)
 ## Formatting Spotless can't fix
 
 - **A long `@Schema` or `@Parameter` is written over several lines**, one argument per line, when a field's or parameter's annotations don't fit on one line together. Left on one line, the formatter splits a short annotation after it instead (`@TextLength(` / `max = 100` / `) String company`).
+- **A chain inside an argument, or after a static call such as `Stream.of(…)`, gets one call per line by hand** once it wraps (`post(LOGIN_URL)` / `.contentType(…)` / `.content(…)`; `Stream.of(` … `)` / `.map(…)` / `.toList()`). The formatter keeps those breaks, but on its own it packs a nested chain's first calls onto one line and puts `Stream` alone above `.of(`.
 
 ## Class layout
 

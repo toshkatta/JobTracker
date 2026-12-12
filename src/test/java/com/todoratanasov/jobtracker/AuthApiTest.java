@@ -175,11 +175,13 @@ public class AuthApiTest extends AbstractIntegrationTest {
   void login_withAYamlBody_returns415() throws Exception {
     TestUser user = registerAndLogin();
 
-    mockMvc.perform(
-        post(LOGIN_URL)
-            .contentType("application/yaml")
-            .content("email: " + user.email() + "\npassword: " + PASSWORD + "\n")
-    ).andExpect(status().isUnsupportedMediaType());
+    mockMvc
+        .perform(
+            post(LOGIN_URL)
+                .contentType("application/yaml")
+                .content("email: " + user.email() + "\npassword: " + PASSWORD + "\n")
+        )
+        .andExpect(status().isUnsupportedMediaType());
   }
 
   @Test

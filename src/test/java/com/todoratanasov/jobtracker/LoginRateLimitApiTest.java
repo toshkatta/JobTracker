@@ -107,9 +107,9 @@ class LoginRateLimitApiTest extends AbstractIntegrationTest {
     login("203.0.113.6", email, PASSWORD).andExpect(status().isOk());
     login("203.0.113.6", email, PASSWORD).andExpect(status().isTooManyRequests());
 
-    mockMvc.perform(
-        from("203.0.113.6", post(REFRESH_URL)).content(refreshTokenJson(token.refreshToken()))
-    ).andExpect(status().isOk());
+    mockMvc
+        .perform(from("203.0.113.6", post(REFRESH_URL)).content(refreshTokenJson(token.refreshToken())))
+        .andExpect(status().isOk());
   }
 
   @Test

@@ -309,8 +309,7 @@ public class OpenApiConfig {
       copy.entrySet()
           .stream()
           .sorted(
-              Comparator
-                  .comparingInt((Map.Entry<String, PathItem> entry) -> tagIndex(entry.getValue()))
+              Comparator.comparingInt((Map.Entry<String, PathItem> entry) -> tagIndex(entry.getValue()))
                   .thenComparing(Map.Entry::getKey)
           )
           .forEach(entry -> paths.addPathItem(entry.getKey(), entry.getValue()));
