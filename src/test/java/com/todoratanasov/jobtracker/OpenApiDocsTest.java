@@ -233,9 +233,12 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
       "RegisterRequest, email, 255"
     }
   )
-  void openApiDocs_giveEachTextFieldItsMaxLength(String schemaName, String field, int maxLength) throws Exception {
-    assertThat(componentSchema(schemaName).path("properties").path(field).path("maxLength").asInt())
-        .isEqualTo(maxLength);
+  void openApiDocs_giveEachTextFieldItsLengthLimits(String schemaName, String field, int maxLength) throws Exception {
+    JsonNode property = componentSchema(schemaName).path("properties").path(field);
+
+    assertThat(property.path("maxLength").asInt()).isEqualTo(maxLength);
+    // springdoc derives it from @NotBlank, which refuses an empty value
+    assertThat(property.path("minLength").asInt()).isEqualTo(1);
   }
 
   @Test

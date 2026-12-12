@@ -18,7 +18,7 @@ API clients: the server accepts more than before (up to 100 emoji in `company` i
 **Status:** done
 
 - [x] A `@TextLength(max = …)` constraint in `model/`, next to `@PasswordLength`, counts code points (`codePointCount`) without normalizing; its message is `length must be at most {max} characters`. It replaces `@Size` on `JobApplicationRequest.company` and `.position` (100), `NoteRequest.content` (2000) and `RegisterRequest.email` (255)
-- [x] springdoc derives `maxLength` only from `@Size`, so each of the four fields sets it in `@Schema(maxLength = …)`, the way `RegisterRequest.password` does. `/docs` still shows `maxLength` 100, 100, 2000 and 255 on them; the `minLength: 0` that `@Size` added goes away (`@NotBlank` already refuses an empty value)
+- [x] springdoc derives `maxLength` only from `@Size`, so each of the four fields sets it in `@Schema(maxLength = …)`, the way `RegisterRequest.password` does. `/docs` still shows `maxLength` 100, 100, 2000 and 255 on them; the `minLength: 0` that `@Size` added becomes `minLength: 1`, which springdoc derives from `@NotBlank` once `@Size` is gone
 - [x] README, "Design decisions": one bullet saying text lengths, the password's included, count Unicode code points, so an emoji is one character, the way the OpenAPI document's `maxLength` and PostgreSQL count them. The field descriptions in `/docs` stay as they are
 - [x] Tests, for each of the four fields:
   - exactly the limit in emoji is accepted (100 in `company`, which today's `@Size` refuses)
@@ -33,3 +33,5 @@ Decided with the user on 2026-12-12. They first asked for the docs to say that t
 `GLOSSARY.md` doesn't change, and no ADR: the choice is easy to reverse.
 
 Found while implementing it, on 2026-12-12: `email` never had the gap. Hibernate Validator's `@Email` matches both the local part and the domain against character classes ending at `\uffff`, which Java's regex applies to code points, so no character outside the BMP matches. (Its `IDN.toASCII` step refuses emoji too, but lets through some, such as U+1D400; the regex is what refuses them all.) So a valid email holds no character outside the BMP, and its length is the same in UTF-16 units and code points. `@TextLength` replaces `@Size` there anyway, so every text field follows one rule; its test registers a 255-character ASCII email and refuses a 256-character one with the new message.
+
+Corrected after merging, on 2026-12-12: the ticket said `minLength` would go away, but probing the rebuilt API's `/docs` showed `minLength: 1` on all four fields. `OpenApiDocsTest` now checks it.
