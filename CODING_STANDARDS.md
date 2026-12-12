@@ -4,6 +4,10 @@ The rules a review checks a diff against. Formatting and import order (Spotless)
 
 **Reporting:** the project owner is new to Java and Spring. Each finding names the rule, quotes the hunk, and gives the *why* in one plain sentence, so the review also teaches.
 
+## Formatting Spotless can't fix
+
+- **A long `@Schema` or `@Parameter` is written over several lines**, one argument per line, when a field's or parameter's annotations don't fit on one line together. Left on one line, the formatter splits a short annotation after it instead (`@TextLength(` / `max = 100` / `) String company`).
+
 ## Class layout
 
 - **Public methods first, private helpers at the bottom.** Read top to bottom, a class shows its high-level steps before the details (the stepdown rule). Calling a method that is defined further down is normal.
