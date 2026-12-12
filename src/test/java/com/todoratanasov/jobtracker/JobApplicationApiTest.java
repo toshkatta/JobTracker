@@ -53,6 +53,20 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     );
   }
 
+  private ResultActions postJobApplicationWith(TestUser user, String field, String text) throws Exception {
+    Map<String, Object> body = new LinkedHashMap<>(
+        Map.of("company", "Acme", "position", "Dev", "status", "APPLIED", "appliedOn", "2026-11-20T09:30:00Z")
+    );
+    body.put(field, text);
+
+    return mockMvc.perform(
+        post(JOB_APPLICATIONS_URL)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jsonMapper.writeValueAsString(body))
+    );
+  }
+
   @Test
   void create_returnsTheCreatedJobApplication_andItCanBeFetched() throws Exception {
     TestUser user = registerAndLogin();
@@ -426,30 +440,16 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     String hundredEmoji = "🚀".repeat(100);
 
     JobApplicationBody created = readBody(
-        postWithText(user, field, hundredEmoji).andExpect(status().isCreated()),
+        postJobApplicationWith(user, field, hundredEmoji).andExpect(status().isCreated()),
         JobApplicationBody.class
     );
     ErrorBody error = readBody(
-        postWithText(user, field, hundredEmoji + "🚀").andExpect(status().isBadRequest()),
+        postJobApplicationWith(user, field, hundredEmoji + "🚀").andExpect(status().isBadRequest()),
         ErrorBody.class
     );
 
     assertThat(field.equals("company") ? created.company() : created.position()).isEqualTo(hundredEmoji);
     assertThat(error.errors()).containsExactly(new FieldErrorBody(field, "length must be at most 100 characters"));
-  }
-
-  private ResultActions postWithText(TestUser user, String field, String text) throws Exception {
-    Map<String, Object> body = new LinkedHashMap<>(
-        Map.of("company", "Acme", "position", "Dev", "status", "APPLIED", "appliedOn", "2026-11-20T09:30:00Z")
-    );
-    body.put(field, text);
-
-    return mockMvc.perform(
-        post(JOB_APPLICATIONS_URL)
-            .header(HttpHeaders.AUTHORIZATION, user.authorization())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(jsonMapper.writeValueAsString(body))
-    );
   }
 
   @Test

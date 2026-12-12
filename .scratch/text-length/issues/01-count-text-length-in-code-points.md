@@ -7,7 +7,7 @@
 | `🚀` × 50 | 50 | 100 | 100 | 201 |
 | `🚀` × 51 | 51 | 102 | 100 | 400, `errors[]`: `company` "size must be between 0 and 100" |
 
-The same gap is on `position` (100), note `content` (2000) and `email` on registering (255). The password has none: `@PasswordLength` already counts code points. PostgreSQL's `VARCHAR(n)` counts code points too (a `VARCHAR(100)` takes 100 emoji and refuses 101), so the columns need no migration.
+The same gap is on `position` (100) and note `content` (2000). `email` on registering (255) looked like it had it too, but doesn't (see Comments). The password has none: `@PasswordLength` already counts code points. PostgreSQL's `VARCHAR(n)` counts code points too (a `VARCHAR(100)` takes 100 emoji and refuses 101), so the columns need no migration.
 
 Count these four fields in code points, as sent (no NFC normalization: the text is stored as sent), so the published `maxLength` is the limit the server enforces.
 
@@ -32,4 +32,4 @@ Decided with the user on 2026-12-12. They first asked for the docs to say that t
 
 `GLOSSARY.md` doesn't change, and no ADR: the choice is easy to reverse.
 
-Found while implementing it, on 2026-12-12: `email` never had the gap. Hibernate Validator's `@Email` matches the local part against `[…\u0080-\uffff…]`, which Java's regex applies to code points, and converts the domain with `IDN.toASCII`, which refuses unassigned code points such as emoji. So a valid email holds no character outside the BMP, and its length is the same in UTF-16 units and code points. `@TextLength` replaces `@Size` there anyway, so every text field follows one rule; its test registers a 255-character ASCII email and refuses a 256-character one with the new message.
+Found while implementing it, on 2026-12-12: `email` never had the gap. Hibernate Validator's `@Email` matches both the local part and the domain against character classes ending at `\uffff`, which Java's regex applies to code points, so no character outside the BMP matches. (Its `IDN.toASCII` step refuses emoji too, but lets through some, such as U+1D400; the regex is what refuses them all.) So a valid email holds no character outside the BMP, and its length is the same in UTF-16 units and code points. `@TextLength` replaces `@Size` there anyway, so every text field follows one rule; its test registers a 255-character ASCII email and refuses a 256-character one with the new message.

@@ -4,9 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
 public record NoteRequest(
-    @Schema(description = "Note content", example = "Prioritize this one", maxLength = 2000) @NotBlank @TextLength(
-        max = 2000
-    ) String content,
+    @Schema(
+        description = "Note content",
+        maxLength = 2000,
+        example = "Prioritize this one"
+    ) @NotBlank @TextLength(max = 2000) String content,
     @Schema(
         types = {
           "boolean",

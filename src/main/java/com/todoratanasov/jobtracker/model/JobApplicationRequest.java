@@ -8,12 +8,16 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Instant;
 
 public record JobApplicationRequest(
-    @Schema(description = "Company you applied to", example = "Acme", maxLength = 100) @NotBlank @TextLength(
-        max = 100
-    ) String company,
-    @Schema(description = "Position title", example = "Backend Developer", maxLength = 100) @NotBlank @TextLength(
-        max = 100
-    ) String position,
+    @Schema(
+        description = "Company you applied to",
+        maxLength = 100,
+        example = "Acme"
+    ) @NotBlank @TextLength(max = 100) String company,
+    @Schema(
+        description = "Position title",
+        maxLength = 100,
+        example = "Backend Developer"
+    ) @NotBlank @TextLength(max = 100) String position,
     @Schema(
         description = "Where the job application currently stands",
         example = "APPLIED"

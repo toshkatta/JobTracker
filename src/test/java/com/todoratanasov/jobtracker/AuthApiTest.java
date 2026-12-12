@@ -54,6 +54,14 @@ public class AuthApiTest extends AbstractIntegrationTest {
     assertThat(error.errors()).extracting(FieldErrorBody::field).containsExactly("password");
   }
 
+  /** A new, valid email of the given length, in labels short enough for @Email. */
+  private static String emailOfLength(int length) {
+    String localPart = UUID.randomUUID().toString().replace("-", "") + "@";
+    String labels = "a".repeat(61) + "." + "b".repeat(61) + "." + "c".repeat(61) + ".";
+    String tld = ".com";
+    return localPart + labels + "d".repeat(length - localPart.length() - labels.length() - tld.length()) + tld;
+  }
+
   @Test
   void register_withAPasswordOver72Bytes_registersAndLogsIn() throws Exception {
     String email = newEmail();
@@ -100,7 +108,7 @@ public class AuthApiTest extends AbstractIntegrationTest {
 
   // @Email refuses every character outside the BMP, so a valid email is as long in UTF-16 units as in code points
   @Test
-  void register_acceptsAnEmailOf255Characters() throws Exception {
+  void register_acceptsAnEmailUpTo255Characters() throws Exception {
     postRegister(emailOfLength(255), PASSWORD).andExpect(status().isCreated());
 
     ErrorBody error = readBody(
@@ -108,14 +116,6 @@ public class AuthApiTest extends AbstractIntegrationTest {
         ErrorBody.class
     );
     assertThat(error.errors()).containsExactly(new FieldErrorBody("email", "length must be at most 255 characters"));
-  }
-
-  /** A new, valid email of the given length, in labels short enough for @Email. */
-  private static String emailOfLength(int length) {
-    String localPart = UUID.randomUUID().toString().replace("-", "") + "@";
-    String labels = "a".repeat(61) + "." + "b".repeat(61) + "." + "c".repeat(61) + ".";
-    String tld = ".com";
-    return localPart + labels + "d".repeat(length - localPart.length() - labels.length() - tld.length()) + tld;
   }
 
   @Test
