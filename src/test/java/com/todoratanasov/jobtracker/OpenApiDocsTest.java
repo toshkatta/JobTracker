@@ -32,10 +32,6 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     return docsRoot().path("components").path("schemas").path(name);
   }
 
-  private JsonNode docsRoot() throws Exception {
-    return jsonMapper.readTree(mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString());
-  }
-
   /** Every operation in the docs, keyed "method path" so a failure names the operation rather than printing it. */
   private static Map<String, JsonNode> operationsByName(JsonNode root) {
     Map<String, JsonNode> operations = new TreeMap<>();
