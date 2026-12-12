@@ -25,7 +25,9 @@ class OpenApiSnapshotTest extends AbstractIntegrationTest {
   private static final DefaultIndenter INDENTER = new DefaultIndenter("  ", "\n");
   private static final DefaultPrettyPrinter PRINTER = new DefaultPrettyPrinter(
       Separators.createDefaultInstance().withObjectNameValueSpacing(Separators.Spacing.AFTER)
-  ).withObjectIndenter(INDENTER).withArrayIndenter(INDENTER);
+  )
+      .withObjectIndenter(INDENTER)
+      .withArrayIndenter(INDENTER);
 
   /** Names the first line that differs rather than printing both documents, and the command that rewrites the file. */
   private static String firstDifference(String committed, String served) {

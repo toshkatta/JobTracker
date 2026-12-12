@@ -42,7 +42,9 @@ public class SecurityConfig {
           ApiPaths.SWAGGER_UI + "/**",
           ApiPaths.SWAGGER_UI + ".html",
           ApiPaths.ACTUATOR_HEALTH + "/**"
-      ).<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher).toList()
+      )
+          .<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher)
+          .toList()
   );
 
   // Argon2id at the OWASP Password Storage Cheat Sheet's minimum. Unlike BCrypt it has no 72-byte input limit.
@@ -84,12 +86,16 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth -> auth
-                .requestMatchers(PUBLIC_ROUTES).permitAll()
+                .requestMatchers(PUBLIC_ROUTES)
+                .permitAll()
                 // The container forwards an exception that escaped MVC to /error without the original
                 // authentication, so the error page would otherwise be answered with a 401 instead of the failure
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .anyRequest().authenticated()
-        ).oauth2ResourceServer(
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
+                .anyRequest()
+                .authenticated()
+        )
+        .oauth2ResourceServer(
             oauth -> oauth
                 .jwt(Customizer.withDefaults())
                 .bearerTokenResolver(bearerTokenResolverIgnoringPublicRoutes())

@@ -55,7 +55,8 @@ public class WebAuthApiTest extends AbstractIntegrationTest {
     String email = registerUser();
 
     WebTokenBody body = readBody(
-        postWebLogin(email, PASSWORD).andExpect(status().isOk()), WebTokenBody.class
+        postWebLogin(email, PASSWORD).andExpect(status().isOk()),
+        WebTokenBody.class
     );
 
     mockMvc.perform(get(JobApplicationClient.URL).header(HttpHeaders.AUTHORIZATION, "Bearer " + body.accessToken()))
@@ -71,12 +72,16 @@ public class WebAuthApiTest extends AbstractIntegrationTest {
         post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, wrongPassword))
     )
         .andExpect(status().isUnauthorized())
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     String web = postWebLogin(email, wrongPassword)
         .andExpect(status().isUnauthorized())
         .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     assertThat(web).isEqualTo(mobile.replace(LOGIN_URL, WEB_LOGIN_URL));
   }
@@ -132,7 +137,9 @@ public class WebAuthApiTest extends AbstractIntegrationTest {
   void webRefresh_withoutACookie_returnsTheSame401AsRefresh_andClearsTheCookie() throws Exception {
     String mobile = postRefresh("not-a-real-token")
         .andExpect(status().isUnauthorized())
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     ResultActions result = mockMvc.perform(post(WEB_REFRESH_URL))
         .andExpect(status().isUnauthorized())

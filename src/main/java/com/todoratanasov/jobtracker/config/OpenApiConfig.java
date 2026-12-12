@@ -104,7 +104,8 @@ public class OpenApiConfig {
       openApi.setComponents(components);
 
       components.addSchemas(
-          "ProblemFieldError", new ObjectSchema()
+          "ProblemFieldError",
+          new ObjectSchema()
               .addProperty("field", new StringSchema().example("company"))
               .addProperty("message", new StringSchema().example("must not be blank"))
               .required(List.of("field", "message"))
@@ -112,13 +113,15 @@ public class OpenApiConfig {
 
       // The fields every error shares; each response's own schema adds its exact title, status and detail
       components.addSchemas(
-          "Problem", new ObjectSchema()
+          "Problem",
+          new ObjectSchema()
               .description("Error body following RFC 9457 (application/problem+json)")
               .addProperty("title", new StringSchema().description("A short summary of the kind of error"))
               .addProperty("status", new IntegerSchema().description("The HTTP status code"))
               .addProperty("detail", new StringSchema().description("What went wrong with this request"))
               .addProperty(
-                  "errors", new ArraySchema()
+                  "errors",
+                  new ArraySchema()
                       .items(new Schema<Object>().$ref(FIELD_ERROR_SCHEMA_REF))
                       .description("Only present on validation failures: one entry per invalid field")
               )
@@ -126,7 +129,8 @@ public class OpenApiConfig {
       );
 
       addProblem(
-          components, "BadRequest",
+          components,
+          "BadRequest",
           "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, "
               + "a malformed URL (such as a `;` or `//` in the path), an invalid id and an unknown sort field return "
               + "a problem without `errors`. For an invalid id or "
@@ -140,7 +144,8 @@ public class OpenApiConfig {
           exampleDetail(GlobalExceptionHandler.VALIDATION_FAILED_DETAIL)
       );
       addProblem(
-          components, "JobApplicationNotFound",
+          components,
+          "JobApplicationNotFound",
           "No such job application, or it belongs to another user (the two are deliberately "
               + "indistinguishable). The detail names the id.",
           HttpStatus.NOT_FOUND,
@@ -150,7 +155,8 @@ public class OpenApiConfig {
           )
       );
       addProblem(
-          components, "NoteNotFound",
+          components,
+          "NoteNotFound",
           "No such note or job application, or it belongs to another user (the two are deliberately "
               + "indistinguishable). The title says which was missing, the detail names its id.",
           HttpStatus.NOT_FOUND,
@@ -158,19 +164,24 @@ public class OpenApiConfig {
           exampleDetail(new NoteNotFoundException(UUID.fromString(ApiExamples.NOTE_ID)).getMessage())
       );
       addProblem(
-          components, "EmailConflict", "The email is already registered. The detail names it.",
+          components,
+          "EmailConflict",
+          "The email is already registered. The detail names it.",
           HttpStatus.CONFLICT,
           List.of(EmailAlreadyUsedException.TITLE),
           exampleDetail(new EmailAlreadyUsedException(ApiExamples.EMAIL).getMessage())
       );
       addProblem(
-          components, "InvalidCredentials", "Wrong email or password (the message never says which).",
+          components,
+          "InvalidCredentials",
+          "Wrong email or password (the message never says which).",
           HttpStatus.UNAUTHORIZED,
           List.of(GlobalExceptionHandler.AUTHENTICATION_FAILED_TITLE),
           fixedDetail(InvalidCredentialsException.DETAIL)
       );
       addProblem(
-          components, "InvalidRefreshToken",
+          components,
+          "InvalidRefreshToken",
           "The refresh token is unknown, expired, or was already used. Reusing a used token "
               + "revokes its whole token family.",
           HttpStatus.UNAUTHORIZED,
@@ -179,7 +190,8 @@ public class OpenApiConfig {
       );
 
       ApiResponse invalidRefreshCookie = addProblem(
-          components, "InvalidRefreshCookie",
+          components,
+          "InvalidRefreshCookie",
           "The refresh_token cookie is missing, unknown, expired, or was already used. Reusing a used token "
               + "revokes its whole token family. The cookie is cleared, so send the user to the login screen.",
           HttpStatus.UNAUTHORIZED,
@@ -187,27 +199,31 @@ public class OpenApiConfig {
           fixedDetail(InvalidRefreshTokenException.DETAIL)
       );
       invalidRefreshCookie.addHeaderObject(
-          HttpHeaders.SET_COOKIE, new Header()
+          HttpHeaders.SET_COOKIE,
+          new Header()
               .description(WebAuthController.CLEARED_SET_COOKIE_DESCRIPTION)
               .schema(new StringSchema())
       );
 
       ApiResponse tooManyRequests = addProblem(
-          components, "TooManyRequests",
+          components,
+          "TooManyRequests",
           "Too many attempts from this client address. Wait the number of seconds in Retry-After, then try again.",
           HttpStatus.TOO_MANY_REQUESTS,
           List.of(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase()),
           fixedDetail(TooManyRequestsException.DETAIL)
       );
       tooManyRequests.addHeaderObject(
-          HttpHeaders.RETRY_AFTER, new Header()
+          HttpHeaders.RETRY_AFTER,
+          new Header()
               .description("Whole seconds until the next request from this address is accepted")
               .schema(new IntegerSchema().minimum(BigDecimal.ONE).example(ApiExamples.RETRY_AFTER_SECONDS))
       );
 
       // The users/me case is untested: no route deletes a user, so no test can produce it
       ApiResponse unauthorized = addProblem(
-          components, "Unauthorized",
+          components,
+          "Unauthorized",
           "Missing, invalid or expired access token. On /users/me, a valid token whose user no longer exists "
               + "gets the same title, with a detail naming the user and without the WWW-Authenticate header. "
               + "Either way, send the user to the login screen.",
@@ -216,7 +232,8 @@ public class OpenApiConfig {
           exampleDetail(AccessTokenRejectedException.DETAIL)
       );
       unauthorized.addHeaderObject(
-          HttpHeaders.WWW_AUTHENTICATE, new Header()
+          HttpHeaders.WWW_AUTHENTICATE,
+          new Header()
               .description(
                   "Sent when the token is missing or invalid: a Bearer challenge, which names the error when a "
                       + "token was sent"
@@ -228,19 +245,22 @@ public class OpenApiConfig {
       );
 
       ApiResponse unsupportedMediaType = addProblem(
-          components, "UnsupportedMediaType",
+          components,
+          "UnsupportedMediaType",
           "The request body's Content-Type isn't one this route reads. The detail names it.",
           HttpStatus.UNSUPPORTED_MEDIA_TYPE,
           List.of(HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase()),
           exampleDetail("Content-Type 'text/plain;charset=UTF-8' is not supported.")
       );
       unsupportedMediaType.addHeaderObject(
-          HttpHeaders.ACCEPT, new Header()
+          HttpHeaders.ACCEPT,
+          new Header()
               .description("The media types this route reads")
               .schema(new StringSchema().example("application/json, application/*+json"))
       );
       addProblem(
-          components, "NotAcceptable",
+          components,
+          "NotAcceptable",
           "The Accept header asks for a media type this route can't send. Responses are JSON; ask for "
               + "application/json, or send no Accept header.",
           HttpStatus.NOT_ACCEPTABLE,
@@ -248,7 +268,8 @@ public class OpenApiConfig {
           exampleDetail("Acceptable representations: [application/json, application/*+json].")
       );
       addProblem(
-          components, "InternalServerError",
+          components,
+          "InternalServerError",
           "The server failed to handle the request. Nothing about the request was wrong; retrying later may work.",
           HttpStatus.INTERNAL_SERVER_ERROR,
           List.of(HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase()),
@@ -262,7 +283,9 @@ public class OpenApiConfig {
   // 500, so the docs add them from the operation's shape instead of relying on each endpoint to remember them
   @Bean
   public OpenApiCustomizer errorsAnyOperationCanReturn() {
-    return openApi -> openApi.getPaths().values().stream()
+    return openApi -> openApi.getPaths()
+        .values()
+        .stream()
         .flatMap(pathItem -> pathItem.readOperations().stream())
         .forEach(operation -> {
           // An operation that documents its own 400 already refers to BadRequest
@@ -283,10 +306,10 @@ public class OpenApiConfig {
       Paths paths = openApi.getPaths();
       Map<String, PathItem> copy = new LinkedHashMap<>(paths);
       paths.clear();
-      copy.entrySet().stream()
+      copy.entrySet()
+          .stream()
           .sorted(
-              Comparator
-                  .comparingInt((Map.Entry<String, PathItem> entry) -> tagIndex(entry.getValue()))
+              Comparator.comparingInt((Map.Entry<String, PathItem> entry) -> tagIndex(entry.getValue()))
                   .thenComparing(Map.Entry::getKey)
           )
           .forEach(entry -> paths.addPathItem(entry.getKey(), entry.getValue()));
@@ -294,7 +317,9 @@ public class OpenApiConfig {
   }
 
   private static boolean returnsABody(Operation operation) {
-    return operation.getResponses().entrySet().stream()
+    return operation.getResponses()
+        .entrySet()
+        .stream()
         .anyMatch(response -> isSuccessStatus(response.getKey()) && response.getValue().getContent() != null);
   }
 
@@ -304,7 +329,8 @@ public class OpenApiConfig {
   }
 
   private static int tagIndex(PathItem pathItem) {
-    return pathItem.readOperations().stream()
+    return pathItem.readOperations()
+        .stream()
         .flatMap(operation -> operation.getTags() == null ? Stream.<String>empty() : operation.getTags().stream())
         .mapToInt(TAG_ORDER::indexOf)
         .filter(index -> index >= 0)
@@ -338,7 +364,8 @@ public class OpenApiConfig {
         .addProperty("detail", detail);
     String schemaName = name + "Problem";
     components.addSchemas(
-        schemaName, new Schema<Object>().allOf(List.of(new Schema<Object>().$ref(PROBLEM_SCHEMA_REF), overlay))
+        schemaName,
+        new Schema<Object>().allOf(List.of(new Schema<Object>().$ref(PROBLEM_SCHEMA_REF), overlay))
     );
 
     ApiResponse response = new ApiResponse()

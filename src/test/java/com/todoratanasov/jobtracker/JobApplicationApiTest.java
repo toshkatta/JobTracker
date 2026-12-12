@@ -390,9 +390,10 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   @Test
   void create_withAPlainTextBody_returnsTheSame415AsLogin() throws Exception {
     TestUser user = registerAndLogin();
-    MockHttpServletResponse login = mockMvc.perform(
-        post(LOGIN_URL).contentType(MediaType.TEXT_PLAIN).content("not json")
-    ).andReturn().getResponse();
+    MockHttpServletResponse login = mockMvc
+        .perform(post(LOGIN_URL).contentType(MediaType.TEXT_PLAIN).content("not json"))
+        .andReturn()
+        .getResponse();
 
     MockHttpServletResponse create = mockMvc.perform(
         post(JOB_APPLICATIONS_URL)
@@ -401,7 +402,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             .content("not json")
     )
         .andExpect(status().isUnsupportedMediaType())
-        .andReturn().getResponse();
+        .andReturn()
+        .getResponse();
 
     assertThat(create.getContentType()).isEqualTo(login.getContentType());
     assertThat(create.getHeader(HttpHeaders.ACCEPT)).isEqualTo(login.getHeader(HttpHeaders.ACCEPT));

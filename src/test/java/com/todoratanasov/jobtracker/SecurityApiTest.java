@@ -27,11 +27,13 @@ public class SecurityApiTest extends AbstractIntegrationTest {
   @Test
   void protectedEndpoint_withoutToken_returnsAProblem_titledLikeAFailedLogin() throws Exception {
     ErrorBody failedLogin = readBody(
-        mockMvc.perform(
-            post(LOGIN_URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(credentials("nobody@example.com", "wrong-password"))
-        ).andExpect(status().isUnauthorized()),
+        mockMvc
+            .perform(
+                post(LOGIN_URL)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(credentials("nobody@example.com", "wrong-password"))
+            )
+            .andExpect(status().isUnauthorized()),
         ErrorBody.class
     );
 
@@ -50,7 +52,9 @@ public class SecurityApiTest extends AbstractIntegrationTest {
   void protectedEndpoint_withTamperedToken_returnsTheSameProblem_andNamesTheErrorInTheChallenge() throws Exception {
     TestUser user = registerAndLogin();
     String withoutToken = mockMvc.perform(get(JOB_APPLICATIONS_URL))
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     String tampered = mockMvc.perform(
         get(JOB_APPLICATIONS_URL).header(HttpHeaders.AUTHORIZATION, user.authorization() + "x")
@@ -58,7 +62,9 @@ public class SecurityApiTest extends AbstractIntegrationTest {
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("error=\"invalid_token\"")))
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     assertThat(tampered).isEqualTo(withoutToken);
   }
@@ -70,12 +76,14 @@ public class SecurityApiTest extends AbstractIntegrationTest {
     TestUser user = registerAndLogin();
 
     TokenBody tokens = readBody(
-        mockMvc.perform(
-            post(LOGIN_URL)
-                .header(HttpHeaders.AUTHORIZATION, STALE_AUTHORIZATION)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(credentials(user.email(), PASSWORD))
-        ).andExpect(status().isOk()),
+        mockMvc
+            .perform(
+                post(LOGIN_URL)
+                    .header(HttpHeaders.AUTHORIZATION, STALE_AUTHORIZATION)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(credentials(user.email(), PASSWORD))
+            )
+            .andExpect(status().isOk()),
         TokenBody.class
     );
 
@@ -85,11 +93,13 @@ public class SecurityApiTest extends AbstractIntegrationTest {
   @Test
   void webRefresh_withAStaleBearerHeader_ignoresTheHeader() throws Exception {
     WebTokenBody token = readBody(
-        mockMvc.perform(
-            post(WEB_REFRESH_URL)
-                .header(HttpHeaders.AUTHORIZATION, STALE_AUTHORIZATION)
-                .cookie(new Cookie(REFRESH_COOKIE, webLoginCookie()))
-        ).andExpect(status().isOk()),
+        mockMvc
+            .perform(
+                post(WEB_REFRESH_URL)
+                    .header(HttpHeaders.AUTHORIZATION, STALE_AUTHORIZATION)
+                    .cookie(new Cookie(REFRESH_COOKIE, webLoginCookie()))
+            )
+            .andExpect(status().isOk()),
         WebTokenBody.class
     );
 
