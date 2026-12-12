@@ -25,3 +25,5 @@ API clients see no change.
 ## Comments
 
 Written on 2026-12-12 in the retro of `text-length/01`. The developer's standing rule is that odd formatter output is fixed in `java-formatter.xml`, not worked around in the code.
+
+Added on 2026-12-12, in the formatting check behind `04`: method parameters wrap the same way. A long `@Parameter` stays whole, and the short annotation after it is split, as in `WebAuthController.refresh` and `logout` (`@CookieValue(` / `name = …,` / `required = false` / `) @Nullable String refreshToken`) and `JobApplicationController.list` (`@RequestParam(` / `required = false` / `) JobApplicationStatus status`). Whatever fixes record components should fix these too; check `alignment_for_parameters_in_method_declaration` as well, and reformat those three.
