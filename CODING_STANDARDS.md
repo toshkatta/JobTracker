@@ -4,6 +4,10 @@ The rules a review checks a diff against. Formatting and import order (Spotless)
 
 **Reporting:** the project owner is new to Java and Spring. Each finding names the rule, quotes the hunk, and gives the *why* in one plain sentence, so the review also teaches.
 
+## Formatting Spotless can't fix
+
+- **A long `@Schema` or `@Parameter` is written over several lines**, one argument per line, when a field's or parameter's annotations don't fit on one line together. Left on one line, the formatter splits a short annotation after it instead (`@TextLength(` / `max = 100` / `) String company`).
+
 ## Class layout
 
 - **Public methods first, private helpers at the bottom.** Read top to bottom, a class shows its high-level steps before the details (the stepdown rule). Calling a method that is defined further down is normal.
@@ -30,7 +34,6 @@ Each request flows controller → service → repository. Each layer has one job
 ## Data and types
 
 - **Requests and responses are Java records** with Bean Validation annotations (`@NotBlank`, `@TextLength`) on request fields and `@Schema` on every field.
-- **A long `@Schema` or `@Parameter` is written over several lines**, one argument per line, when a field's or parameter's annotations don't fit on one line together. Left on one line, the formatter instead splits whichever annotation after it has the fewest arguments (`@TextLength(` / `max = 100` / `) String company`), and no formatter setting changes that choice.
 - **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
 - **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
