@@ -36,6 +36,8 @@ Before recording a gap between the docs and the server as unreachable, probe for
    System.out.println("PROBE " + response.getStatus() + " " + response.getHeader("WWW-Authenticate"));
    ```
 
+   The API docs sit outside `/api`: fetch `ApiPaths.API_DOCS` (`/docs`). A probe that gets a 401 for the docs has put them under `/api`.
+
 2. Run it alone, with the style checks and the docs check off:
 
    ```bash
