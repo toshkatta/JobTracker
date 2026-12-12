@@ -1,7 +1,6 @@
 package com.todoratanasov.jobtracker;
 
 import static org.assertj.core.api.Assertions.fail;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.nio.file.Files;
@@ -20,32 +19,13 @@ import tools.jackson.databind.node.ObjectNode;
 class OpenApiSnapshotTest extends AbstractIntegrationTest {
 
   private static final Path SNAPSHOT = Path.of("docs", "openapi.json");
-  private static final String UPDATE = "docs.snapshot.update";
+  private static final String UPDATE_PROPERTY = "docs.snapshot.update";
 
   // Two-space indent and every array element on its own line, so a change is a line diff of only what changed
   private static final DefaultIndenter INDENTER = new DefaultIndenter("  ", "\n");
   private static final DefaultPrettyPrinter PRINTER = new DefaultPrettyPrinter(
       Separators.createDefaultInstance().withObjectNameValueSpacing(Separators.Spacing.AFTER)
   ).withObjectIndenter(INDENTER).withArrayIndenter(INDENTER);
-
-  @Test
-  void openApiDocs_matchTheCommittedSnapshot() throws Exception {
-    String served = mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString();
-    ObjectNode docs = (ObjectNode) jsonMapper.readTree(served);
-    // servers names whoever generated the document (http://localhost in tests), not the API
-    docs.remove("servers");
-    // Kept in the order served: OpenApiConfig orders the paths, and two runs write identical files, so nothing is sorted
-    String expected = jsonMapper.writer().with(PRINTER).writeValueAsString(docs) + "\n";
-
-    if (Boolean.getBoolean(UPDATE)) {
-      Files.writeString(SNAPSHOT, expected);
-      return;
-    }
-    String committed = Files.exists(SNAPSHOT) ? Files.readString(SNAPSHOT) : "";
-    if (!expected.equals(committed)) {
-      fail(firstDifference(committed, expected));
-    }
-  }
 
   /** Names the first line that differs rather than printing both documents, and the command that rewrites the file. */
   private static String firstDifference(String committed, String served) {
@@ -67,7 +47,25 @@ class OpenApiSnapshotTest extends AbstractIntegrationTest {
         line + 1,
         line < committedLines.size() ? committedLines.get(line) : "(end of file)",
         line < servedLines.size() ? servedLines.get(line) : "(end of document)",
-        UPDATE
+        UPDATE_PROPERTY
     );
+  }
+
+  @Test
+  void openApiDocs_matchTheCommittedSnapshot() throws Exception {
+    ObjectNode docs = docsRoot();
+    // servers names whoever generated the document (http://localhost in tests), not the API
+    docs.remove("servers");
+    // Kept in the order served: OpenApiConfig orders the paths, and two runs write identical files, so nothing is sorted
+    String served = jsonMapper.writer().with(PRINTER).writeValueAsString(docs) + "\n";
+
+    if (Boolean.getBoolean(UPDATE_PROPERTY)) {
+      Files.writeString(SNAPSHOT, served);
+      return;
+    }
+    String committed = Files.exists(SNAPSHOT) ? Files.readString(SNAPSHOT) : "";
+    if (!served.equals(committed)) {
+      fail(firstDifference(committed, served));
+    }
   }
 }

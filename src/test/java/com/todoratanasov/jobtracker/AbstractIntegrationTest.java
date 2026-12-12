@@ -1,6 +1,7 @@
 package com.todoratanasov.jobtracker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +25,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -83,6 +85,13 @@ abstract class AbstractIntegrationTest {
 
   @Autowired
   protected JsonMapper jsonMapper;
+
+  /** The OpenAPI document the server serves at {@code /docs}. */
+  protected ObjectNode docsRoot() throws Exception {
+    return (ObjectNode) jsonMapper.readTree(
+        mockMvc.perform(get(ApiPaths.API_DOCS)).andReturn().getResponse().getContentAsString()
+    );
+  }
 
   protected <T> T readBody(ResultActions result, Class<T> type) throws Exception {
     return readBody(result.andReturn(), type);
