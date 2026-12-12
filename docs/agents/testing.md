@@ -23,7 +23,7 @@ A change that is only a setting is undone for one run by passing the old value t
 
 Before writing a framework behaviour into a ticket, a spec or the API docs (a header, a status, a body shape), see it in a real response. Framework defaults change between versions: Spring Security 7's Bearer challenge carries a `resource_metadata` parameter that older versions didn't send.
 
-A claim about every route needs one probe per kind of route it covers: one that returns a body, a 204, a public one, a protected one. A claim backed by fewer probes names the routes it was seen on. (Ticket 05 of docs-drift said a 406 happens on any route after probing only routes with a body; the 204 routes never send one.)
+A claim about every route needs one probe per kind of route it covers: one that returns a body, a 204, a public one, a protected one. A claim backed by fewer probes names the routes it was seen on. (Ticket 05 of docs-drift said a 406 happens on any route after probing only routes with a body; the 204 routes never send one.) The same goes for fields: a claim about several fields needs a probe per field. (Ticket 01 of text-length said `email` had the same length gap as `company` after probing only `company`; `@Email` already refuses the characters that cause it.)
 
 Before recording a gap between the docs and the server as unreachable, probe for a real request that reaches it. A firewall rejection or a malformed URL often does. (Ticket 02 of error-contract called the `/error` body gap hypothetical; a `;` in the path reached it.)
 
@@ -35,6 +35,8 @@ Before recording a gap between the docs and the server as unreachable, probe for
    var response = mockMvc.perform(get("/api/users/me")).andReturn().getResponse();
    System.out.println("PROBE " + response.getStatus() + " " + response.getHeader("WWW-Authenticate"));
    ```
+
+   The API docs sit outside `/api`: fetch `ApiPaths.API_DOCS` (`/docs`). A probe that gets a 401 for the docs has put them under `/api`.
 
 2. Run it alone, with the style checks and the docs check off:
 
