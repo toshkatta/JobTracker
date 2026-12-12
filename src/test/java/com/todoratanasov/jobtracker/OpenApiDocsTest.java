@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
@@ -220,6 +221,21 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
             jsonPath("$.components.schemas.JobApplicationRequest.properties.status.enum")
                 .value(contains("APPLIED", "INTERVIEW", "OFFER", "ACCEPTED", "REJECTED", "WITHDRAWN"))
         );
+  }
+
+  // The server counts these in code points, as JSON Schema's maxLength does; @Size used to add it to the docs
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "JobApplicationRequest, company, 100",
+      "JobApplicationRequest, position, 100",
+      "NoteRequest, content, 2000",
+      "RegisterRequest, email, 255"
+    }
+  )
+  void openApiDocs_giveEachTextFieldItsMaxLength(String schemaName, String field, int maxLength) throws Exception {
+    assertThat(componentSchema(schemaName).path("properties").path(field).path("maxLength").asInt())
+        .isEqualTo(maxLength);
   }
 
   @Test

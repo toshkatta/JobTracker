@@ -12,7 +12,9 @@ import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.ResultActions;
 
 public class JobApplicationApiTest extends AbstractIntegrationTest {
 
@@ -409,6 +412,44 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(error.errors())
         .extracting(FieldErrorBody::field)
         .containsExactlyInAnyOrder("company", "position", "status", "appliedOn");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "company",
+        "position"
+      }
+  )
+  void create_countsCompanyAndPositionInCodePoints_upTo100(String field) throws Exception {
+    TestUser user = registerAndLogin();
+    String hundredEmoji = "🚀".repeat(100);
+
+    JobApplicationBody created = readBody(
+        postWithText(user, field, hundredEmoji).andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+    ErrorBody error = readBody(
+        postWithText(user, field, hundredEmoji + "🚀").andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(field.equals("company") ? created.company() : created.position()).isEqualTo(hundredEmoji);
+    assertThat(error.errors()).containsExactly(new FieldErrorBody(field, "length must be at most 100 characters"));
+  }
+
+  private ResultActions postWithText(TestUser user, String field, String text) throws Exception {
+    Map<String, Object> body = new LinkedHashMap<>(
+        Map.of("company", "Acme", "position", "Dev", "status", "APPLIED", "appliedOn", "2026-11-20T09:30:00Z")
+    );
+    body.put(field, text);
+
+    return mockMvc.perform(
+        post(JOB_APPLICATIONS_URL)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(jsonMapper.writeValueAsString(body))
+    );
   }
 
   @Test

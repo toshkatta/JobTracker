@@ -5,12 +5,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
 public record JobApplicationRequest(
-    @Schema(description = "Company you applied to", example = "Acme") @NotBlank @Size(max = 100) String company,
-    @Schema(description = "Position title", example = "Backend Developer") @NotBlank @Size(max = 100) String position,
+    @Schema(description = "Company you applied to", example = "Acme", maxLength = 100) @NotBlank @TextLength(
+        max = 100
+    ) String company,
+    @Schema(description = "Position title", example = "Backend Developer", maxLength = 100) @NotBlank @TextLength(
+        max = 100
+    ) String position,
     @Schema(
         description = "Where the job application currently stands",
         example = "APPLIED"

@@ -2,10 +2,11 @@ package com.todoratanasov.jobtracker.model;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
 public record NoteRequest(
-    @Schema(description = "Note content", example = "Prioritize this one") @NotBlank @Size(max = 2000) String content,
+    @Schema(description = "Note content", example = "Prioritize this one", maxLength = 2000) @NotBlank @TextLength(
+        max = 2000
+    ) String content,
     @Schema(
         types = {
           "boolean",

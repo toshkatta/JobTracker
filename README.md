@@ -193,6 +193,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Login does not reveal whether an email exists.** Wrong password and unknown email return identical responses, and an unknown email still performs an Argon2id comparison so response times match.
 - **Stateless access tokens.** Access tokens live 15 minutes and are validated without a database lookup.
 - **UUIDv7 primary keys** are not guessable and, being time-ordered, keep database indexes efficient.
+- **Text lengths count Unicode code points.** An emoji is one character, the way the OpenAPI document's `maxLength` (JSON Schema) and PostgreSQL's `VARCHAR` count it, so a request that passes a client's schema check isn't refused for its length. Bean Validation's `@Size` counts UTF-16 units instead, where an emoji is two; the password is also counted after NFC normalization.
 - **Sorting is whitelisted** to an explicit list of fields, so clients can't sort by arbitrary entity fields, and a new response field isn't sortable until someone adds it.
 - **Flyway owns the schema.** Hibernate only validates it (`ddl-auto=validate`).
 - **Tests treat the API as a black box.** Integration tests send real requests through the full security filter chain to a real database. Test DTOs are deliberately separate from the production ones, so renaming a JSON field breaks a test.

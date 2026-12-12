@@ -258,6 +258,29 @@ public class NotesApiTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void create_countsContentInCodePoints_upTo2000() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody kawasaki = jobApplications.create(user, "Kawasaki");
+    String maxEmoji = "🚀".repeat(2000);
+
+    NoteBody created = createNote(user, kawasaki.id(), maxEmoji, false);
+    ErrorBody error = readBody(
+        mockMvc.perform(
+            post(NOTES_URL, kawasaki.id())
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"content": "%s", "important": false}""".formatted(maxEmoji + "🚀"))
+        )
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(created.content()).isEqualTo(maxEmoji);
+    assertThat(error.errors()).containsExactly(new FieldErrorBody("content", "length must be at most 2000 characters"));
+  }
+
+  @Test
   void create_withContentOverMaxLength_returns400_andStoresNothing() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody kawasaki = jobApplications.create(user, "Kawasaki");
