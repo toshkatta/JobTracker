@@ -42,6 +42,17 @@ jobs:
             exit 1
           fi
 
+      # A file stored with other line endings than .gitattributes gives shows as modified in every checkout, and
+      # neither git checkout nor git stash clears it (mvnw.cmd, until guardrails/02)
+      - name: Line endings match .gitattributes
+        run: |
+          git add --renormalize .
+          mismatched=$(git diff --cached --name-only)
+          if [ -n "$mismatched" ]; then
+            for f in $mismatched; do echo "::error file=$f::Stored line endings differ from .gitattributes: git add --renormalize $f"; done
+            exit 1
+          fi
+
       # Helpers sit above the tests (CODING_STANDARDS.md); a clone without the hooks enabled is still checked here
       - name: Test layout
         run: config/check-test-layout.sh
