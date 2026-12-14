@@ -10,11 +10,11 @@ API clients see the API come back after the developer's machine restarts, at the
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `docker-compose.yaml`: `restart: unless-stopped` on the `app` service
 - [x] README, "Option 1": the hooks paragraph or the one before it says that the API and database come back after a reboot unless they were stopped
-- [ ] Checked by hand, with a second Compose stack beside the developer's (`docs/agents/testing.md`, "A second Docker stack"):
+- [x] Checked by hand, with a second Compose stack beside the developer's (`docs/agents/testing.md`, "A second Docker stack"):
   - app running, Docker daemon restarted (`sudo systemctl restart docker`, run by the developer; it also restarts the developer's own stack): the app comes back and `/actuator/health` answers `UP`. Its logs show whether it started before the database and was restarted
   - app stopped with `docker compose stop app`, daemon restarted: the app stays stopped
   - after a reboot, the developer's own API on port 8081 answers without running `up`
@@ -29,4 +29,8 @@ Checked by hand on 2026-12-14 (Docker 29.10.1, live-restore off, so a daemon res
 - `jt-probe3`: the app stayed `Exited`, its database came back
 - the race, forced: with `jt-probe2`'s database stopped, `docker start` on the app alone (no Compose, as after a boot). It failed twice on `UnknownHostException: db` and was restarted by the policy each time; once the database was started again, health answered `UP` within 9 s
 
-Not checked: the developer's own API on 8081 after a real reboot. Their API container was stopped at the time (it had been since the reboot that led to this ticket), and it still has the old `no` policy until it is recreated from this `docker-compose.yaml`. The daemon restart above exercises the same path with the same Compose file.
+The developer's own API: started from this branch with `docker compose --profile app up -d --build`, which recreated its container with the new policy, then the developer restarted the Docker daemon again. It shut down gracefully, came back with its database, and answered `UP` on 8081 without `up`. Again no race: PostgreSQL accepted connections 0.4 s after starting, before the app first connected.
+
+Not seen: a race against a database container that exists but doesn't accept connections yet, the likely case after a real boot. The forced check above failed on the missing host `db` instead. Spring fails to start either way (Hikari can't open its first connection), so the policy should restart the app the same way.
+
+An existing API container keeps its old `no` policy until it is recreated, and the post-merge hook recreates only a running one: a developer whose API is stopped runs `docker compose --profile app up -d` once after pulling this.
