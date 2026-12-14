@@ -2,11 +2,14 @@
 # Helpers sit above the tests (CODING_STANDARDS.md, "Tests"): in a class under src/test/java, every method after the
 # first @Test or @ParameterizedTest is itself a test. Prints each method out of place as file:line: name.
 # Only methods of the top-level class count; nested classes and records are fields, and their methods are skipped.
+#
+# Pass a folder to scan it instead. After changing this script, run the command of CI's "Test layout examples" step:
+# it compares the output for config/test-layout-examples with expected.txt there. A new shape gets an example.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-mapfile -d '' files < <(find src/test/java -name '*.java' -print0 | sort -z)
+mapfile -d '' files < <(find "${1:-src/test/java}" -name '*.java' -print0 | sort -z)
 
 # The awk program sits in single quotes, so a quote inside it is written \047.
 status=0
