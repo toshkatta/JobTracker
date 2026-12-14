@@ -91,6 +91,23 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     return statusCode.startsWith("2");
   }
 
+  static Stream<Arguments> errorResponses() {
+    String authenticationFailed = "Authentication failed";
+    return Stream.of(
+        Arguments.of("BadRequest", 400, List.of("Validation failed", "Invalid sort parameter", "Bad Request"), null),
+        Arguments.of("Unauthorized", 401, List.of(authenticationFailed), null),
+        Arguments.of("InvalidCredentials", 401, List.of(authenticationFailed), "Invalid email or password"),
+        Arguments.of("InvalidRefreshToken", 401, List.of(authenticationFailed), "Invalid refresh token"),
+        Arguments.of("InvalidRefreshCookie", 401, List.of(authenticationFailed), "Invalid refresh token"),
+        Arguments.of("JobApplicationNotFound", 404, List.of("Job application not found"), null),
+        Arguments.of("NoteNotFound", 404, List.of("Job application not found", "Note not found"), null),
+        Arguments.of("EmailConflict", 409, List.of("Email already registered"), null),
+        Arguments.of("UnsupportedMediaType", 415, List.of("Unsupported Media Type"), null),
+        Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null),
+        Arguments.of("InternalServerError", 500, List.of("Internal Server Error"), "An unexpected error occurred")
+    );
+  }
+
   @Test
   void openApiDocs_arePublic_andDescribeTheRealRoutes() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
@@ -331,23 +348,6 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
     } else {
       assertThat(overlay.at("/detail/const").asString()).isEqualTo(detail);
     }
-  }
-
-  static Stream<Arguments> errorResponses() {
-    String authenticationFailed = "Authentication failed";
-    return Stream.of(
-        Arguments.of("BadRequest", 400, List.of("Validation failed", "Invalid sort parameter", "Bad Request"), null),
-        Arguments.of("Unauthorized", 401, List.of(authenticationFailed), null),
-        Arguments.of("InvalidCredentials", 401, List.of(authenticationFailed), "Invalid email or password"),
-        Arguments.of("InvalidRefreshToken", 401, List.of(authenticationFailed), "Invalid refresh token"),
-        Arguments.of("InvalidRefreshCookie", 401, List.of(authenticationFailed), "Invalid refresh token"),
-        Arguments.of("JobApplicationNotFound", 404, List.of("Job application not found"), null),
-        Arguments.of("NoteNotFound", 404, List.of("Job application not found", "Note not found"), null),
-        Arguments.of("EmailConflict", 409, List.of("Email already registered"), null),
-        Arguments.of("UnsupportedMediaType", 415, List.of("Unsupported Media Type"), null),
-        Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null),
-        Arguments.of("InternalServerError", 500, List.of("Internal Server Error"), "An unexpected error occurred")
-    );
   }
 
   // Any operation can fail unexpectedly, so every one lists the 500

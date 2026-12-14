@@ -61,7 +61,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Test names read as sentences:** `subject_behaviour[_andMore]`, such as `delete_deletesOnlyTheRequestedNote`.
 - **Shared helpers live in `AbstractIntegrationTest`**, and their parameters are domain values (`email`, `password`), not pre-built JSON strings.
 - **`JobApplicationClient` fixes position `"Dev"` and salary `5000`**, so tests may expect those values without setting them.
-- **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`.
+- **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`. A `@MethodSource` provider is a helper. The pre-commit hook and CI check it (`config/check-test-layout.sh`), so a review can skip it.
 
 ## Comments
 

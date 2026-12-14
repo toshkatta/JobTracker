@@ -36,11 +36,15 @@ jobs:
       # from it can be recorded as 100644; git then ignores a hook, and a fresh clone can't run ./mvnw
       - name: Scripts executable
         run: |
-          not_executable=$(git ls-files -s mvnw .githooks | awk '$1 != "100755" {print $4}')
+          not_executable=$(git ls-files -s mvnw .githooks config/*.sh | awk '$1 != "100755" {print $4}')
           if [ -n "$not_executable" ]; then
             for f in $not_executable; do echo "::error file=$f::Record it as executable: git update-index --chmod=+x $f"; done
             exit 1
           fi
+
+      # Helpers sit above the tests (CODING_STANDARDS.md); a clone without the hooks enabled is still checked here
+      - name: Test layout
+        run: config/check-test-layout.sh
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
