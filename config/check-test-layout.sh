@@ -6,8 +6,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-find src/test/java -name '*.java' -print0 | sort -z | xargs -0 awk '
-  FNR == 1 { depth = 0; annotation_parens = 0; in_comment = 0; in_text_block = 0; seen_test = 0; pending_test = 0 }
+mapfile -d '' files < <(find src/test/java -name '*.java' -print0 | sort -z)
+
+# The awk program sits in single quotes, so a quote inside it is written \047.
+status=0
+awk '
+  # How many times a single-character pattern occurs in s.
+  function count(s, pattern) { return gsub(pattern, "", s) }
+
+  FNR == 1 { depth = 0; annotation_parens = 0; in_initializer = 0; in_comment = 0; in_text_block = 0 }
+  FNR == 1 { seen_test = 0; pending_test = 0 }
 
   {
     line = $0
@@ -37,33 +45,55 @@ find src/test/java -name '*.java' -print0 | sort -z | xargs -0 awk '
     }
 
     start_depth = depth
-    depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+    depth += count(line, "[{]") - count(line, "[}]")
 
-    # The arguments of an annotation wrapped over several lines, up to its closing parenthesis.
+    # A second top-level class in the file starts its own order.
+    if (start_depth > 0 && depth == 0) seen_test = 0
+
+    # The rest of an annotation wrapped over several lines, up to its closing parenthesis.
     if (annotation_parens > 0) {
-      annotation_parens += gsub(/\(/, "(", line) - gsub(/\)/, ")", line)
+      annotation_parens += count(line, "[(]") - count(line, "[)]")
       next
     }
+
+    # Depth 1 is the top-level class body: anything deeper is inside a method, an initializer or a nested class.
     if (start_depth != 1) next
+
+    # The rest of a field initializer wrapped over several lines, up to its semicolon.
+    if (in_initializer) {
+      if (line ~ /;[ \t]*$/) in_initializer = 0
+      next
+    }
 
     # A member of the top-level class: its annotations, then its declaration, on one line or several.
     if (line ~ /@(Test|ParameterizedTest)([^A-Za-z0-9_$.]|$)/) pending_test = 1
+
+    # Drop the leading annotations. One whose arguments hold parentheses, or go on to the next line, stays, and the
+    # next test follows it to its end.
     while (match(line, /^[ \t]*@[A-Za-z0-9_$.]+(\([^()]*\))?/) && substr(line, RLENGTH + 1) !~ /^[ \t]*\(/) {
       line = substr(line, RLENGTH + 1)
     }
     if (line ~ /^[ \t]*@/) {
-      annotation_parens = gsub(/\(/, "(", line) - gsub(/\)/, ")", line)
+      annotation_parens = count(line, "[(]") - count(line, "[)]")
       next
     }
     if (line ~ /^[ \t]*$/ || line ~ /^[ \t]*[)]/) next
 
-    if (line ~ /(^|[^A-Za-z0-9_$])(class|interface|enum|record)[ \t]/ || line ~ /=/ || line !~ /[A-Za-z0-9_$][ \t]*\(/) {
+    # A method declaration has a name followed by "(" and no "=" before its body; a field has "=" or no "(".
+    declaration = line
+    sub(/\{.*/, "", declaration)
+    if (declaration ~ /(^|[^A-Za-z0-9_$])(class|interface|enum|record)[ \t]/) {
+      pending_test = 0
+      next
+    }
+    if (declaration ~ /=/ || declaration !~ /[A-Za-z0-9_$][ \t]*\(/) {
+      if (declaration ~ /=/ && line !~ /[;{][ \t]*$/) in_initializer = 1
       pending_test = 0
       next
     }
 
-    match(line, /[A-Za-z0-9_$]+[ \t]*\(/)
-    name = substr(line, RSTART, RLENGTH)
+    match(declaration, /[A-Za-z0-9_$]+[ \t]*\(/)
+    name = substr(declaration, RSTART, RLENGTH)
     sub(/[ \t]*\($/, "", name)
     if (pending_test) seen_test = 1
     else if (seen_test) { printf "%s:%d: %s\n", FILENAME, FNR, name; found = 1 }
@@ -71,7 +101,9 @@ find src/test/java -name '*.java' -print0 | sort -z | xargs -0 awk '
   }
 
   END { exit found }
-' || {
+' "${files[@]}" || status=$?
+
+if ((status == 1)); then
   echo "Move each method above the first test: helpers sit above the tests (CODING_STANDARDS.md, \"Tests\")." >&2
-  exit 1
-}
+fi
+exit "$status"

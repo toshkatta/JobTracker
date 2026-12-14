@@ -11,7 +11,7 @@ if [[ -n "$changed_migrations" ]]; then
   exit 1
 fi
 
-# Helpers sit above the tests; the script names each method out of place and points to the rule.
+# Helpers sit above the tests (CODING_STANDARDS.md): checked here so a review can skip it.
 config/check-test-layout.sh
 
 # Formatting (Spotless) and structure (Checkstyle).
