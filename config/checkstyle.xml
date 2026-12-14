@@ -80,5 +80,13 @@
       <property name="format" value="[\u0300-\u036F\u200B-\u200F\u2060\uFEFF]"/>
       <property name="message" value="Combining or zero-width character: write it as a \uXXXX escape so readers can see it."/>
     </module>
+
+    <!-- The formatter keeps line breaks it didn't add, so a chain wrapped by hand can stay half packed. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="chainAfterClosingParenthesis"/>
+      <property name="format" value="^\s*\)\s*\."/>
+      <property name="message" value="A wrapped chain puts the closing parenthesis on its own line and each call on the next (`)` / `.andExpect(...)`)."/>
+      <property name="ignoreComments" value="true"/>
+    </module>
   </module>
 </module>

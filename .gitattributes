@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 # The docs snapshot is compared byte for byte, so a CRLF checkout must not change it
 /docs/openapi.json text eol=lf
+# Unix line endings, so any tool that writes the formatter settings back changes no line it didn't edit
+/config/java-formatter.xml text eol=lf

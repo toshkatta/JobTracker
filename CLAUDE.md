@@ -15,3 +15,7 @@ Single-context: one root `GLOSSARY.md`. There is no `docs/adr/` yet: decisions l
 ### Testing
 
 Running tests in the fast loop, probing what the server really sends (a header, status or body shape) before writing it down, and starting a second server or Docker stack beside the developer's: `docs/agents/testing.md`.
+
+### Formatting
+
+Changing `config/java-formatter.xml`, trying a setting without reformatting the tree by accident, or reading its wrap values: `docs/agents/formatting.md`.
