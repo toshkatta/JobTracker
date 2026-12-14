@@ -12,8 +12,17 @@ command -v docker > /dev/null 2>&1 || exit 0
 
 echo "post-merge: main changed, so rebuilding the running API (the old container serves until the new image is ready)"
 
-# Build first, so the running container is untouched while the image builds and if the build fails
-if ! docker compose --profile app build app; then
+# Build first, so the running container is untouched while the image builds and if the build fails.
+# The build's output goes to a file, shown only if it fails: `build --quiet` would also hide the failing step's own
+# output (the compiler errors), keeping only BuildKit's summary
+build() { docker compose --progress plain --profile app build app; }
+quiet_build() {
+  # Without a temporary file, build with the output shown, as before, rather than report a failure that didn't happen
+  build_log="$(mktemp)" || { build; return; }
+  trap 'rm -f "$build_log"' EXIT
+  build > "$build_log" 2>&1 || { cat "$build_log" >&2; return 1; }
+}
+if ! quiet_build; then
   echo "post-merge: the build failed, so the API is still on the previous version." >&2
   echo "post-merge: retry with: docker compose --profile app up -d --build" >&2
   exit 0
