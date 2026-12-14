@@ -50,7 +50,7 @@ openssl rand -base64 32        # paste the output as JWT_SECRET in .env
 docker compose --profile app up --build
 ```
 
-The API is at http://localhost:8081. The first build takes a few minutes; later ones reuse cached layers. Stop everything with `docker compose --profile app down` (your data stays in the `pgdata` volume; add `-v` to delete it too). Both containers come back on their own after a reboot, unless you stopped them.
+The API is at http://localhost:8081. The first build takes a few minutes; later ones reuse cached layers. Stop everything with `docker compose --profile app down` (your data stays in the `pgdata` volume; add `-v` to delete it too). The API and the database come back on their own after a reboot, unless you stopped them.
 
 With the git hooks enabled (`git config core.hooksPath .githooks`), pulling `main` rebuilds and restarts a running API container, so it always serves the merged version. The old container keeps serving while the image builds, and a merge that changes only tickets, specs or docs leaves it running as it is.
 

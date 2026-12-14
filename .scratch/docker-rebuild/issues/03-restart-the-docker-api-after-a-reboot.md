@@ -10,11 +10,11 @@ API clients see the API come back after the developer's machine restarts, at the
 
 **Blocked by:** none
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [x] `docker-compose.yaml`: `restart: unless-stopped` on the `app` service
 - [x] README, "Option 1": the hooks paragraph or the one before it says that the API and database come back after a reboot unless they were stopped
-- [x] Checked by hand, with a second Compose stack beside the developer's (`docs/agents/testing.md`, "A second Docker stack"):
+- [ ] Checked by hand, with a second Compose stack beside the developer's (`docs/agents/testing.md`, "A second Docker stack"):
   - app running, Docker daemon restarted (`sudo systemctl restart docker`, run by the developer; it also restarts the developer's own stack): the app comes back and `/actuator/health` answers `UP`. Its logs show whether it started before the database and was restarted
   - app stopped with `docker compose stop app`, daemon restarted: the app stays stopped
   - after a reboot, the developer's own API on port 8081 answers without running `up`
