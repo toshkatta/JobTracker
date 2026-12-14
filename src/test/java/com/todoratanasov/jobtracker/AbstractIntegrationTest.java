@@ -179,9 +179,9 @@ abstract class AbstractIntegrationTest {
   /** Registers a user with this email and {@link #PASSWORD}, and returns the registration response. */
   protected UserBody register(String email) throws Exception {
     return readBody(
-        mockMvc.perform(
-            post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD))
-        ).andExpect(status().isCreated()),
+        mockMvc
+            .perform(post(REGISTER_URL).contentType(MediaType.APPLICATION_JSON).content(credentials(email, PASSWORD)))
+            .andExpect(status().isCreated()),
         UserBody.class
     );
   }

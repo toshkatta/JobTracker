@@ -35,7 +35,9 @@ final class JobApplicationClient {
   JobApplicationBody create(TestUser user, String company, String status, String appliedOn) throws Exception {
     String json = post(user, company, status, appliedOn)
         .andExpect(status().isCreated())
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     return jsonMapper.readValue(json, JobApplicationBody.class);
   }
@@ -45,7 +47,9 @@ final class JobApplicationClient {
         MockMvcRequestBuilders.get(URL + "/{id}", id).header(HttpHeaders.AUTHORIZATION, user.authorization())
     )
         .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString();
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
 
     return jsonMapper.readValue(json, JobApplicationBody.class);
   }

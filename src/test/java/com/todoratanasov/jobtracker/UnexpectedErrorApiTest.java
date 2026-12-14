@@ -136,7 +136,8 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
 
   private HttpResponse<String> sendFailingInFilter(HttpRequest.Builder request) throws Exception {
     return httpClient.send(
-        request.header(FAIL_IN_FILTER, "true").build(), HttpResponse.BodyHandlers.ofString()
+        request.header(FAIL_IN_FILTER, "true").build(),
+        HttpResponse.BodyHandlers.ofString()
     );
   }
 
@@ -223,7 +224,8 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
     TestUser user = registerAndLogin();
 
     HttpResponse<String> response = httpClient.send(
-        HttpRequest.newBuilder(serverUri(ME_URL + ";x=1")).header(HttpHeaders.AUTHORIZATION, user.authorization())
+        HttpRequest.newBuilder(serverUri(ME_URL + ";x=1"))
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
             .GET()
             .build(),
         HttpResponse.BodyHandlers.ofString()
@@ -238,7 +240,9 @@ public class UnexpectedErrorApiTest extends AbstractIntegrationTest {
     TestUser user = registerAndLogin();
 
     HttpResponse<String> response = httpClient.send(
-        HttpRequest.newBuilder(serverUri("/error")).header(HttpHeaders.AUTHORIZATION, user.authorization()).GET()
+        HttpRequest.newBuilder(serverUri("/error"))
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .GET()
             .build(),
         HttpResponse.BodyHandlers.ofString()
     );
