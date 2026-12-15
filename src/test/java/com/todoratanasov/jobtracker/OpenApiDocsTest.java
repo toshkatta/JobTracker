@@ -10,8 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -22,11 +24,17 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.JsonNode;
 
 public class OpenApiDocsTest extends AbstractIntegrationTest {
 
   private static final String REQUEST_SALARY = "$.components.schemas.JobApplicationRequest.properties.salary";
+  /**
+   * Spring Data's paging resolver swaps an unreadable, negative or zero page or size for its default and answers 200,
+   * which the docs' minimum doesn't say. Kept out of the check below until that is decided; everything else is in.
+   */
+  private static final Set<String> LENIENT_PAGING = Set.of("page", "size");
   private static final String NOTE_PUT = "$.paths['/api/job-applications/{jobApplicationId}/notes/{noteId}'].put";
 
   private JsonNode componentSchema(String name) throws Exception {
@@ -106,6 +114,43 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         Arguments.of("NotAcceptable", 406, List.of("Not Acceptable"), null),
         Arguments.of("InternalServerError", 500, List.of("Internal Server Error"), "An unexpected error occurred")
     );
+  }
+
+  /**
+   * Values the parameter's schema refuses, built from that schema: what a client's generated types would never send,
+   * and the server must answer with a 400 rather than read some other way.
+   */
+  private static List<String> refusedValues(JsonNode schema) {
+    JsonNode scalar = typeOf(schema).equals("array") ? schema.path("items") : schema;
+    List<String> values = new ArrayList<>();
+    switch (typeOf(scalar)) {
+      case "integer" -> {
+        values.addAll(List.of("0x1F", "#1F", " 5", "1.5", "five", "3000000000"));
+        if (scalar.has("minimum")) {
+          values.add(String.valueOf(scalar.path("minimum").asLong() - 1));
+        }
+      }
+      case "boolean" -> values.addAll(List.of("yes", "on", "1", "TRUE"));
+      case "string" -> {
+        if (scalar.path("format").asString().equals("date-time")) {
+          values.addAll(List.of("20261101", "1764547200000", "2026-11-01", "2026-11-01T00:00:00"));
+        }
+        if (scalar.has("maxLength")) {
+          values.add("a".repeat(scalar.path("maxLength").asInt() + 1));
+        }
+      }
+      default -> {
+      }
+    }
+    if (scalar.has("enum")) {
+      values.add("NOT_LISTED");
+    }
+    return values;
+  }
+
+  /** The schema's one type; a list of types (a nullable one) is openApiDocs_documentNoQueryParameterAsNullable's. */
+  private static String typeOf(JsonNode schema) {
+    return schema.path("type").isString() ? schema.path("type").asString() : "";
   }
 
   @Test
@@ -422,5 +467,62 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
             jsonPath("$.components.schemas.JobApplicationRequest.required")
                 .value(containsInAnyOrder("company", "position", "status", "appliedOn"))
         );
+  }
+
+  @Test
+  void everyDocumentedQueryParameter_refusesTheValuesItsSchemaRefuses() throws Exception {
+    TestUser user = registerAndLogin();
+    List<String> accepted = new ArrayList<>();
+
+    for (var path : docsRoot().path("paths").properties()) {
+      JsonNode list = path.getValue().path("get");
+      if (path.getKey().contains("{") || list.isMissingNode()) {
+        continue;
+      }
+      for (JsonNode parameter : list.path("parameters")) {
+        if (!parameter.path("in").asString().equals("query")) {
+          continue;
+        }
+        String name = parameter.path("name").asString();
+        if (LENIENT_PAGING.contains(name)) {
+          continue;
+        }
+        for (String value : refusedValues(parameter.path("schema"))) {
+          int status;
+          try {
+            status = mockMvc.perform(
+                get(path.getKey()).queryParam(name, value).header(HttpHeaders.AUTHORIZATION, user.authorization())
+            )
+                .andReturn()
+                .getResponse()
+                .getStatus();
+          } catch (AssertionError drift) {
+            // ResponseMatchesDocs refuses a response the docs don't allow, such as a 200 for an off-schema value
+            status = -1;
+          }
+          if (status != 400) {
+            accepted.add("GET " + path.getKey() + "?" + name + "=" + value + " -> " + status);
+          }
+        }
+      }
+    }
+
+    assertThat(accepted).as("query values the docs refuse but the server didn't answer with a 400").isEmpty();
+  }
+
+  @Test
+  void openApiDocs_documentNoQueryParameterAsNullable() throws Exception {
+    List<String> nullable = new ArrayList<>();
+    operationsByName(docsRoot()).forEach(
+        (operation, body) -> body.path("parameters")
+            .valueStream()
+            .filter(parameter -> parameter.path("in").asString().equals("query"))
+            .filter(parameter -> parameter.path("schema").path("type").isArray())
+            .forEach(parameter -> nullable.add(operation + " " + parameter.path("name").asString()))
+    );
+
+    // A query value is left out or sent as text, never null; @Nullable on a filter component makes springdoc write
+    // ["string", "null"]: pin the type with @Parameter(schema = @Schema(type = ...))
+    assertThat(nullable).as("query parameters documented with a list of types").isEmpty();
   }
 }

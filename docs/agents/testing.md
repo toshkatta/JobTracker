@@ -12,11 +12,16 @@ Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring con
 - A change to the API docs: add `OpenApiSnapshotTest` to the batch with `-Ddocs.snapshot.update=true`, then read `git diff docs/openapi.json`. One run checks the change and rewrites the snapshot.
 - The test database container is reused between runs when `~/.testcontainers.properties` has `testcontainers.reuse.enable=true` (~10 s saved). Each run still starts from an empty schema.
 - Run `./mvnw verify` once, after the review fixes. The commit before review rests on the targeted runs.
+- A local run formats `src` with Spotless before compiling (the `local-format` profile; CI only checks), so re-read a file before an exact-text edit after a run.
 - Read the outcome from the console: drop `-q`, which prints nothing on success, and grep `Tests run:|FAIL`. `target/surefire-reports/` keeps the reports of deleted test classes until `./mvnw clean`, failures included.
 
 ## Proving a new test red
 
 Run each new test on its own (`-Dtest='LoginRateLimitApiTest#login_fourthFromOneAddress_returns429WithRetryAfter'`) to see it fail without the change. Tests that share a Spring context share its state (rate-limit counts, rows), so in a batch a test can fail only because another ran first.
+
+A test that already passes before the change proves nothing: give it a case only the change can satisfy (a second job application the filter must leave out).
+
+A page total from a short first page comes from that page's own rows: Spring Data runs the count query only when the page is full. To test a total, page with `size=1` over two or more matches.
 
 A change that is only a setting is undone for one run by passing the old value to Maven (`-Dserver.forward-headers-strategy=none`), which overrides the properties files; no file edit to restore.
 
@@ -59,7 +64,7 @@ To see how the behaviour was before a change, revert the main-code change for on
 
 A setting's startup behaviour: pass it to Maven (`./mvnw test -Dtest=AuthApiTest -Dapp.x=bad -Djacoco.skip=true`), which overrides the properties files, then grep the console.
 
-MockMvc has no servlet container, so it never shows the `/error` forward, Spring Security's firewall answer to a malformed URL, or Tomcat's own answers. Probe those from a temporary method in `UnexpectedErrorApiTest`, which runs a real server and sends requests with `HttpClient`.
+MockMvc has no servlet container, so it never shows the `/error` forward, Spring Security's firewall answer to a malformed URL, Tomcat's own answers, or Tomcat's decoding of a query string (a bare `+` arrives as a space; MockMvc's `queryParam` keeps it). Probe those from a temporary method in `UnexpectedErrorApiTest`, which runs a real server and sends requests with `HttpClient`.
 
 A controller in `src/test` sits in the app's package, so `WebConfig` maps it under `/api` like the real ones. Map it without the prefix and request `ApiPaths.API_PREFIX + path`.
 
