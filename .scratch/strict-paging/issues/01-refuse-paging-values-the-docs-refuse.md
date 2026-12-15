@@ -14,13 +14,13 @@ API clients: a client whose types come from `/docs` sends none of these values a
 
 **Blocked by:** none. The `LENIENT_PAGING` exemption it removes arrives with the list-filters retro (#63); start after that merges.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `page` is a whole number in decimal, 0 or more; `size` a whole number in decimal, 1 to 100. A value that isn't one (`five`, `0x1F`, `1.5`, ` 5`, past `int32`) is the conversion `400` the filters give, `Failed to convert 'page' with value: 'five'`; one out of range is a `Validation failed` `400` with one `errors` entry naming the parameter, as `salaryMin=-1` gets. Probe both before writing the tests' expected bodies
-- [ ] An empty value (`page=`, `size=`) still means left out, as for every filter
-- [ ] API docs: `size` gains `maximum: 100`; `page` and `size` keep their `minimum`, `default` and descriptions, plus a sentence each that any other value is a `400`
-- [ ] `OpenApiDocsTest`: drop the `LENIENT_PAGING` exemption, and have its generated values include `maximum + 1`, so `page` and `size` are checked like every other query parameter
-- [ ] Tests: `page=0` and `size=100` accepted; `page=-1`, `size=0` and `size=101` each a `400` naming the parameter; an unreadable value for each a `400`; sorting and the filters still page as before
+- [x] `page` is a whole number in decimal, 0 or more; `size` a whole number in decimal, 1 to 100. A value that isn't one (`five`, `0x1F`, `1.5`, ` 5`, past `int32`) is the conversion `400` the filters give, `Failed to convert 'page' with value: 'five'`; one out of range is a `Validation failed` `400` with one `errors` entry naming the parameter, as `salaryMin=-1` gets. Probe both before writing the tests' expected bodies
+- [x] An empty value (`page=`, `size=`) still means left out, as for every filter
+- [x] API docs: `size` gains `maximum: 100`; `page` and `size` keep their `minimum`, `default` and descriptions, plus a sentence each that any other value is a `400`
+- [x] `OpenApiDocsTest`: drop the `LENIENT_PAGING` exemption, and have its generated values include `maximum + 1`, so `page` and `size` are checked like every other query parameter
+- [x] Tests: `page=0` and `size=100` accepted; `page=-1`, `size=0` and `size=101` each a `400` naming the parameter; an unreadable value for each a `400`; sorting and the filters still page as before
 
 ## Comments
 

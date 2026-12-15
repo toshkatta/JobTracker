@@ -908,6 +908,86 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void list_withTheLowestPageAndTheLargestSize_returnsThatPage() throws Exception {
+    TestUser user = registerAndLogin();
+    jobApplications.create(user, "Lidl");
+
+    PageBody page = listJobApplications(user, "page", "0", "size", "100");
+
+    assertThat(page.page()).isEqualTo(new PageInfo(100, 0, 1, 1));
+  }
+
+  @Test
+  void list_withAnEmptyPageAndSize_returnsTheDefaultPage() throws Exception {
+    TestUser user = registerAndLogin();
+    jobApplications.create(user, "Lidl");
+
+    PageBody page = listJobApplications(user, "page", "", "size", "");
+
+    assertThat(page.page()).isEqualTo(new PageInfo(20, 0, 1, 1));
+  }
+
+  @Test
+  void list_pagedPastTheLastPage_returnsAnEmptyPage() throws Exception {
+    TestUser user = registerAndLogin();
+    jobApplications.create(user, "Lidl");
+
+    PageBody page = listJobApplications(user, "page", "5");
+
+    assertThat(page.content()).isEmpty();
+    assertThat(page.page()).isEqualTo(new PageInfo(20, 5, 1, 1));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "page, -1, must be greater than or equal to 0",
+      "size, 0, must be greater than or equal to 1",
+      "size, 101, must be less than or equal to 100"
+    }
+  )
+  void list_pagedOutOfRange_returns400NamingIt(String parameter, String value, String message) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, value).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Validation failed", "Request validation failed", List.of(new FieldErrorBody(parameter, message)))
+    );
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "page, five",
+      "page, 0x1F",
+      "page, 1.5",
+      "page, ' 5'",
+      "page, 3000000000",
+      "size, five",
+      "size, #1F",
+      "size, 2.5",
+      "size, ' 5'",
+      "size, 3000000000"
+    }
+  )
+  void list_pagedByAValueThatIsNotAPlainInt32_returns400NamingIt(String parameter, String value) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, value).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Bad Request", "Failed to convert '" + parameter + "' with value: '" + value + "'", null)
+    );
+  }
+
+  @Test
   void list_byDefault_returnsTheNewestAppliedOnFirst() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody middle = jobApplications.create(user, "Lidl", "APPLIED", "2026-11-10T09:00:00Z");

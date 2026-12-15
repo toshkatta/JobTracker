@@ -13,7 +13,6 @@ import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -30,11 +29,6 @@ import tools.jackson.databind.JsonNode;
 public class OpenApiDocsTest extends AbstractIntegrationTest {
 
   private static final String REQUEST_SALARY = "$.components.schemas.JobApplicationRequest.properties.salary";
-  /**
-   * Spring Data's paging resolver swaps an unreadable, negative or zero page or size for its default and answers 200,
-   * which the docs' minimum doesn't say. Kept out of the check below until that is decided; everything else is in.
-   */
-  private static final Set<String> LENIENT_PAGING = Set.of("page", "size");
   private static final String NOTE_PUT = "$.paths['/api/job-applications/{jobApplicationId}/notes/{noteId}'].put";
 
   private JsonNode componentSchema(String name) throws Exception {
@@ -128,6 +122,9 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
         values.addAll(List.of("0x1F", "#1F", " 5", "1.5", "five", "3000000000"));
         if (scalar.has("minimum")) {
           values.add(String.valueOf(scalar.path("minimum").asLong() - 1));
+        }
+        if (scalar.has("maximum")) {
+          values.add(String.valueOf(scalar.path("maximum").asLong() + 1));
         }
       }
       case "boolean" -> values.addAll(List.of("yes", "on", "1", "TRUE"));
@@ -461,6 +458,17 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void openApiDocs_describeThePagingBoundsTheListEnforces() throws Exception {
+    String list = "$.paths['/api/job-applications'].get.parameters";
+    mockMvc.perform(get(ApiPaths.API_DOCS))
+        .andExpect(jsonPath(list + "[?(@.name == 'page')].schema.minimum").value(contains(0)))
+        .andExpect(jsonPath(list + "[?(@.name == 'page')].schema.default").value(contains(0)))
+        .andExpect(jsonPath(list + "[?(@.name == 'size')].schema.minimum").value(contains(1)))
+        .andExpect(jsonPath(list + "[?(@.name == 'size')].schema.maximum").value(contains(100)))
+        .andExpect(jsonPath(list + "[?(@.name == 'size')].schema.default").value(contains(20)));
+  }
+
+  @Test
   void openApiDocs_keepTheJobApplicationRequestRequiredList() throws Exception {
     mockMvc.perform(get(ApiPaths.API_DOCS))
         .andExpect(
@@ -484,9 +492,6 @@ public class OpenApiDocsTest extends AbstractIntegrationTest {
           continue;
         }
         String name = parameter.path("name").asString();
-        if (LENIENT_PAGING.contains(name)) {
-          continue;
-        }
         for (String value : refusedValues(parameter.path("schema"))) {
           int status;
           try {
