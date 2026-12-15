@@ -104,6 +104,24 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     );
   }
 
+  /** Salary may be null: a job application without one. */
+  private JobApplicationBody createWithSalary(TestUser user, String company, Integer salary) throws Exception {
+    Map<String, Object> body = new LinkedHashMap<>(
+        Map.of("company", company, "position", "Dev", "status", "APPLIED", "appliedOn", "2026-11-20T09:30:00Z")
+    );
+    body.put("salary", salary);
+    return readBody(
+        mockMvc.perform(
+            post(JOB_APPLICATIONS_URL)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(body))
+        )
+            .andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+  }
+
   @Test
   void create_returnsTheCreatedJobApplication_andItCanBeFetched() throws Exception {
     TestUser user = registerAndLogin();
@@ -562,6 +580,121 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     }
   )
   void list_filteredByATimeThatIsNotAnInstantWithAnOffset_returns400NamingIt(String parameter, String value)
+      throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, value).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Bad Request", "Failed to convert '" + parameter + "' with value: '" + value + "'", null)
+    );
+  }
+
+  @Test
+  void list_filteredBySalaryRange_includesBothEnds_andLeavesOutJobApplicationsWithoutASalary() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    createWithSalary(user, "Below", 3999);
+    JobApplicationBody atMin = createWithSalary(user, "AtMin", 4000);
+    JobApplicationBody atMax = createWithSalary(user, "AtMax", 5000);
+    createWithSalary(user, "Above", 5001);
+    createWithSalary(user, "None", null);
+    createWithSalary(otherUser, "Inside", 4500);
+
+    PageBody page = listJobApplications(user, "salaryMin", "4000", "salaryMax", "5000");
+
+    assertThat(page.content()).containsExactlyInAnyOrder(atMin, atMax);
+    assertThat(page.page().totalElements()).isEqualTo(2);
+  }
+
+  @Test
+  void list_filteredByOneEndOfTheSalaryRange_leavesTheOtherOpen_butStillLeavesOutNoSalary() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody zero = createWithSalary(user, "Zero", 0);
+    JobApplicationBody high = createWithSalary(user, "High", 9000);
+    createWithSalary(user, "None", null);
+
+    assertThat(listJobApplications(user, "salaryMin", "9000").content()).containsExactly(high);
+    assertThat(listJobApplications(user, "salaryMax", "0").content()).containsExactly(zero);
+  }
+
+  @Test
+  void list_withAnEmptySalaryEnd_isNotFiltered() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody paid = createWithSalary(user, "Paid", 5000);
+    JobApplicationBody unpaid = createWithSalary(user, "Unpaid", null);
+
+    assertThat(listJobApplications(user, "salaryMin", "", "salaryMax", "").content())
+        .containsExactlyInAnyOrder(paid, unpaid);
+  }
+
+  @Test
+  void list_filteredBySalaryRangeWithEqualEnds_returnsThatSalaryOnly() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody exact = createWithSalary(user, "Exact", 5000);
+    createWithSalary(user, "Other", 5001);
+
+    assertThat(listJobApplications(user, "salaryMin", "5000", "salaryMax", "5000").content())
+        .containsExactly(exact);
+  }
+
+  @Test
+  void list_filteredBySalaryMinAboveSalaryMax_returns400NamingTheRange() throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, "salaryMin", "6000", "salaryMax", "5000").andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody(
+            "Validation failed",
+            "Request validation failed",
+            List.of(new FieldErrorBody("salaryMin", "must not be greater than salaryMax"))
+        )
+    );
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "salaryMin",
+        "salaryMax"
+      }
+  )
+  void list_filteredByANegativeSalary_returns400NamingIt(String parameter) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, "-1").andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody(
+            "Validation failed",
+            "Request validation failed",
+            List.of(new FieldErrorBody(parameter, "must be greater than or equal to 0"))
+        )
+    );
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "salaryMin, 4000.5",
+      "salaryMax, lots",
+      "salaryMax, 3000000000",
+      "salaryMin, 0x1F",
+      "salaryMin, #1F",
+      "salaryMax, ' 5000'"
+    }
+  )
+  void list_filteredBySalaryThatIsNotAPlainInt32_returns400NamingIt(String parameter, String value)
       throws Exception {
     TestUser user = registerAndLogin();
 

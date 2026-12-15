@@ -25,10 +25,14 @@ public @interface RangesInOrder {
 
   Class<? extends Payload>[] payload() default {};
 
-  /** Two ends of a range, each with the name of the parameter it came from; either may be left out. */
+  /**
+   * Two ends of a range, each with the name of the parameter it came from; either may be left out. {@code beyond} says
+   * how a start lies past its end, in the range's own words: "after" for times, "greater than" for amounts.
+   */
   record Range<T extends Comparable<? super T>>(
       String startName,
       @Nullable T start,
+      String beyond,
       String endName,
       @Nullable T end
   ) {
@@ -46,7 +50,7 @@ public @interface RangesInOrder {
       boolean valid = true;
       for (Range<?> range : filter.ranges()) {
         if (range.endsBeforeItStarts()) {
-          context.buildConstraintViolationWithTemplate("must not be after " + range.endName())
+          context.buildConstraintViolationWithTemplate("must not be " + range.beyond() + " " + range.endName())
               .addPropertyNode(range.startName())
               .addConstraintViolation();
           valid = false;

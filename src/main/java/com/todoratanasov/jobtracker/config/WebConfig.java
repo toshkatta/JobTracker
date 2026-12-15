@@ -4,12 +4,8 @@ import com.todoratanasov.jobtracker.JobtrackerApplication;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import com.todoratanasov.jobtracker.security.AddressRateLimiter;
 import com.todoratanasov.jobtracker.security.RateLimitInterceptor;
-import java.time.Instant;
-import java.util.Locale;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.format.Formatter;
-import org.springframework.format.FormatterRegistry;
 import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.http.converter.yaml.JacksonYamlHttpMessageConverter;
 import org.springframework.web.method.HandlerTypePredicate;
@@ -47,24 +43,6 @@ public class WebConfig implements WebMvcConfigurer {
         );
     registry.addInterceptor(new RateLimitInterceptor(new AddressRateLimiter(rateLimitProperties.register())))
         .addPathPatterns(ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.REGISTER);
-  }
-
-  // An Instant in a query parameter is ISO 8601 with an offset and nothing else. Spring's own formatter also reads a
-  // number as epoch milliseconds (20261101 is a moment in 1970) and an RFC 1123 date. JSON bodies go through Jackson.
-  @Override
-  public void addFormatters(FormatterRegistry registry) {
-    registry.addFormatterForFieldType(Instant.class, new Formatter<Instant>() {
-
-      @Override
-      public Instant parse(String text, Locale locale) {
-        return Instant.parse(text);
-      }
-
-      @Override
-      public String print(Instant instant, Locale locale) {
-        return instant.toString();
-      }
-    });
   }
 
   // springdoc brings jackson-dataformat-yaml for /docs.yaml, and Spring registers a YAML converter whenever it is

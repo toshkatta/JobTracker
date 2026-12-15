@@ -503,6 +503,28 @@
             }
           },
           {
+            "name": "salaryMin",
+            "in": "query",
+            "description": "Only return job applications with a salary of at least this (inclusive). A whole number in decimal, 0 or more. With either end set, a job application without a salary never matches. Left out, that end of the range is open. `salaryMin` above `salaryMax` is a 400; equal ends match that salary alone.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "salaryMax",
+            "in": "query",
+            "description": "Only return job applications with a salary of at most this (inclusive). A whole number in decimal, 0 or more. With either end set, a job application without a salary never matches. Left out, that end of the range is open. `salaryMin` above `salaryMax` is a 400; equal ends match that salary alone.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "Zero-based page index (0..N)",
