@@ -35,7 +35,8 @@ public record NoteResponse(
     ) Instant createdAt,
     @Schema(
         requiredMode = Schema.RequiredMode.REQUIRED,
-        description = "When the note was last edited (UTC), set by the server. It moves on every edit, even one that changes nothing.",
+        description = "When the note was last edited (UTC), set by the server. "
+            + "It moves on every edit, even one that changes nothing.",
         example = ApiExamples.TIMESTAMP
     ) Instant updatedAt
 ) {

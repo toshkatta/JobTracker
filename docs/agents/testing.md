@@ -9,6 +9,7 @@ Every Maven run pays ~25 s before the first test (Maven, the JVM, the Spring con
 ```
 
 - `-Djacoco.skip=true` drops the coverage agent (~4 s). The coverage report is only written by `verify`.
+- A change to the API docs: add `OpenApiSnapshotTest` to the batch with `-Ddocs.snapshot.update=true`, then read `git diff docs/openapi.json`. One run checks the change and rewrites the snapshot.
 - The test database container is reused between runs when `~/.testcontainers.properties` has `testcontainers.reuse.enable=true` (~10 s saved). Each run still starts from an empty schema.
 - Run `./mvnw verify` once, after the review fixes. The commit before review rests on the targeted runs.
 - Read the outcome from the console: drop `-q`, which prints nothing on success, and grep `Tests run:|FAIL`. `target/surefire-reports/` keeps the reports of deleted test classes until `./mvnw clean`, failures included.

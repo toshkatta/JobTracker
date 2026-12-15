@@ -1,0 +1,5 @@
+config/layout-examples/tests/OutOfOrder.java:8: oneLine
+config/layout-examples/tests/OutOfOrder.java:11: toString
+config/layout-examples/tests/OutOfOrder.java:15: provider
+config/layout-examples/tests/OutOfOrder.java:19: generic
+config/layout-examples/tests/OutOfOrder.java:26: repeated

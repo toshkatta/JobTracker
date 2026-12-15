@@ -58,7 +58,8 @@ class OpenApiSnapshotTest extends AbstractIntegrationTest {
     ObjectNode docs = docsRoot();
     // servers names whoever generated the document (http://localhost in tests), not the API
     docs.remove("servers");
-    // Kept in the order served: OpenApiConfig orders the paths, and two runs write identical files, so nothing is sorted
+    // Kept in the order served: OpenApiConfig orders the paths, and two runs write identical files, so nothing is
+    // sorted
     String served = jsonMapper.writer().with(PRINTER).writeValueAsString(docs) + "\n";
 
     if (Boolean.getBoolean(UPDATE_PROPERTY)) {

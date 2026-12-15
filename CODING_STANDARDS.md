@@ -11,7 +11,7 @@ The rules a review checks a diff against. Formatting and import order (Spotless)
 
 ## Class layout
 
-- **Public methods first, private helpers at the bottom.** Read top to bottom, a class shows its high-level steps before the details (the stepdown rule). Calling a method that is defined further down is normal.
+- **Public methods first, private helpers at the bottom.** Read top to bottom, a class shows its high-level steps before the details (the stepdown rule). Calling a method that is defined further down is normal. The pre-commit hook and CI check it in `src/main` (`config/check-layout.sh`), so a review can skip it.
 - **One name, one meaning.** Two methods share a name only when they do the same thing from different inputs (`readBody(ResultActions, …)` / `readBody(MvcResult, …)`). A static and an instance method with the same name, or overloads that do different things, get distinct names (`refreshCookie` / `clearedRefreshCookie` / `buildRefreshCookie`).
 
 ## Naming
@@ -61,7 +61,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Test names read as sentences:** `subject_behaviour[_andMore]`, such as `delete_deletesOnlyTheRequestedNote`.
 - **Shared helpers live in `AbstractIntegrationTest`**, and their parameters are domain values (`email`, `password`), not pre-built JSON strings.
 - **`JobApplicationClient` fixes position `"Dev"` and salary `5000`**, so tests may expect those values without setting them.
-- **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`. A `@MethodSource` provider is a helper. The pre-commit hook and CI check it (`config/check-test-layout.sh`), so a review can skip it.
+- **Helpers sit above the tests** in a test class, below the fields and `@BeforeEach`. A `@MethodSource` provider is a helper. The pre-commit hook and CI check it (`config/check-layout.sh`), so a review can skip it.
 
 ## Comments
 

@@ -1,0 +1,4 @@
+config/layout-examples/private/OutOfOrder.java:7: oneLine
+config/layout-examples/private/OutOfOrder.java:10: toString
+config/layout-examples/private/OutOfOrder.java:14: packagePrivate
+config/layout-examples/private/OutOfOrder.java:18: generic

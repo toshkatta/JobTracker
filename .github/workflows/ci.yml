@@ -53,15 +53,18 @@ jobs:
             exit 1
           fi
 
-      # Helpers sit above the tests (CODING_STANDARDS.md); a clone without the hooks enabled is still checked here
-      - name: Test layout
-        run: config/check-test-layout.sh
+      # Helpers above the tests, private methods at the bottom (CODING_STANDARDS.md); a clone without the hooks
+      # enabled is still checked here
+      - name: Layout
+        run: config/check-layout.sh
 
       # The script reads Java with awk, so each shape it handles has an example; a change that breaks one shows here
-      - name: Test layout examples
+      - name: Layout examples
         run: |
-          (config/check-test-layout.sh config/test-layout-examples 2>/dev/null || [ $? -eq 1 ]) |
-            diff config/test-layout-examples/expected.txt -
+          for rule in tests private; do
+            (config/check-layout.sh "$rule" "config/layout-examples/$rule" 2>/dev/null || [ $? -eq 1 ]) |
+              diff "config/layout-examples/$rule/expected.txt" -
+          done
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
