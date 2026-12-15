@@ -3,10 +3,12 @@ package com.todoratanasov.jobtracker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import jakarta.servlet.http.Cookie;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,8 @@ abstract class AbstractIntegrationTest {
   protected static final String WEB_LOGIN_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGIN;
   protected static final String WEB_REFRESH_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.REFRESH;
   protected static final String WEB_LOGOUT_URL = ApiPaths.API_PREFIX + ApiPaths.AUTH + ApiPaths.WEB + ApiPaths.LOGOUT;
+  protected static final String NOTES_URL = ApiPaths.API_PREFIX + ApiPaths.JOB_APPLICATION_NOTES;
+  protected static final String NOTE_URL = NOTES_URL + "/{id}";
 
   // Test-local views of the JSON the API returns. Deliberately NOT the production DTOs,
   // so a renamed field in the real response makes these tests fail.
@@ -63,6 +67,16 @@ abstract class AbstractIntegrationTest {
   }
 
   record ErrorBody(String title, String detail, List<FieldErrorBody> errors) {
+  }
+
+  record NoteBody(
+      UUID id,
+      UUID jobApplicationId,
+      String content,
+      boolean important,
+      Instant createdAt,
+      Instant updatedAt
+  ) {
   }
 
   protected static final String PASSWORD = "Asd-qwe-123";
@@ -99,6 +113,31 @@ abstract class AbstractIntegrationTest {
 
   protected <T> T readBody(MvcResult result, Class<T> type) throws Exception {
     return jsonMapper.readValue(result.getResponse().getContentAsString(), type);
+  }
+
+  protected NoteBody createNote(TestUser user, UUID jobApplicationId, String content, boolean important)
+      throws Exception {
+    return readBody(
+        mockMvc.perform(
+            post(NOTES_URL, jobApplicationId)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"content": "%s", "important":%b}""".formatted(content, important))
+        )
+            .andExpect(status().isCreated()),
+        NoteBody.class
+    );
+  }
+
+  protected ResultActions editNote(TestUser user, UUID jobApplicationId, UUID noteId, String noteJson)
+      throws Exception {
+    return mockMvc.perform(
+        put(NOTE_URL, jobApplicationId, noteId)
+            .header(HttpHeaders.AUTHORIZATION, user.authorization())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(noteJson)
+    );
   }
 
   protected ResultActions postRefresh(String refreshToken) throws Exception {

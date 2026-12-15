@@ -525,6 +525,15 @@
             }
           },
           {
+            "name": "hasImportantNote",
+            "in": "query",
+            "description": "`true`: only job applications with at least one note flagged important. `false`: only those with none, including those with no notes. Left out or empty, the list isn't filtered by notes. Any other value is a 400.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "Zero-based page index (0..N)",

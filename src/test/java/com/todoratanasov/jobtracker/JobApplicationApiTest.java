@@ -12,6 +12,7 @@ import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +121,47 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             .andExpect(status().isCreated()),
         JobApplicationBody.class
     );
+  }
+
+  /** A job application with a salary and one note, for the test that combines every filter. */
+  private JobApplicationBody createWithNote(
+      TestUser user,
+      String company,
+      String status,
+      int salary,
+      String appliedOn,
+      boolean important
+  ) throws Exception {
+    Map<String, Object> body = Map.of(
+        "company",
+        company,
+        "position",
+        "Dev",
+        "status",
+        status,
+        "salary",
+        salary,
+        "appliedOn",
+        appliedOn
+    );
+    JobApplicationBody created = readBody(
+        mockMvc.perform(
+            post(JOB_APPLICATIONS_URL)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(body))
+        )
+            .andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+    createNote(user, created.id(), "Follow up", important);
+    return created;
+  }
+
+  private static String[] append(String[] namesAndValues, String... more) {
+    String[] all = Arrays.copyOf(namesAndValues, namesAndValues.length + more.length);
+    System.arraycopy(more, 0, all, namesAndValues.length, more.length);
+    return all;
   }
 
   @Test
@@ -706,6 +748,131 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(error).isEqualTo(
         new ErrorBody("Bad Request", "Failed to convert '" + parameter + "' with value: '" + value + "'", null)
     );
+  }
+
+  @Test
+  void list_filteredByHasImportantNote_splitsTheCallersJobApplicationsByTheirNotes() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    JobApplicationBody flagged = jobApplications.create(user, "Flagged");
+    JobApplicationBody unflagged = jobApplications.create(user, "Unflagged");
+    JobApplicationBody noNotes = jobApplications.create(user, "NoNotes");
+    createNote(user, flagged.id(), "Call back", false);
+    createNote(user, flagged.id(), "Call back", true);
+    createNote(user, unflagged.id(), "Call back", false);
+    JobApplicationBody othersFlagged = jobApplications.create(otherUser, "Flagged");
+    createNote(otherUser, othersFlagged.id(), "Call back", true);
+    jobApplications.create(otherUser, "NoNotes");
+
+    assertThat(listJobApplications(user, "hasImportantNote", "true").content()).containsExactly(flagged);
+    assertThat(listJobApplications(user, "hasImportantNote", "false").content())
+        .containsExactlyInAnyOrder(unflagged, noNotes);
+  }
+
+  @Test
+  void list_filteredByHasImportantNote_countsAJobApplicationWithSeveralImportantNotesOnce() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody older = jobApplications.create(user, "Older", "APPLIED", "2026-11-01T09:00:00Z");
+    JobApplicationBody newer = jobApplications.create(user, "Newer", "APPLIED", "2026-11-02T09:00:00Z");
+    jobApplications.create(user, "NoNotes");
+    for (JobApplicationBody flagged : List.of(older, newer)) {
+      createNote(user, flagged.id(), "Call back", true);
+      createNote(user, flagged.id(), "Call back", true);
+    }
+
+    // A full first page, so the total comes from the count query, not from the page's own rows
+    PageBody first = listJobApplications(user, "hasImportantNote", "true", "size", "1");
+    PageBody second = listJobApplications(user, "hasImportantNote", "true", "size", "1", "page", "1");
+
+    assertThat(first.content()).containsExactly(newer);
+    assertThat(second.content()).containsExactly(older);
+    assertThat(first.page()).isEqualTo(new PageInfo(1, 0, 2, 2));
+  }
+
+  @Test
+  void list_filteredByHasImportantNote_followsANoteEditedToUnimportant() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody flagged = jobApplications.create(user, "Flagged");
+    NoteBody note = createNote(user, flagged.id(), "Call back", true);
+
+    editNote(user, flagged.id(), note.id(), """
+        {"content": "Call back", "important": false}""")
+        .andExpect(status().isOk());
+
+    assertThat(listJobApplications(user, "hasImportantNote", "true").content()).isEmpty();
+    assertThat(listJobApplications(user, "hasImportantNote", "false").content()).containsExactly(flagged);
+  }
+
+  @Test
+  void list_withAnEmptyHasImportantNote_isNotFiltered() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody flagged = jobApplications.create(user, "Flagged");
+    JobApplicationBody noNotes = jobApplications.create(user, "NoNotes");
+    createNote(user, flagged.id(), "Call back", true);
+
+    assertThat(listJobApplications(user, "hasImportantNote", "").content())
+        .containsExactlyInAnyOrder(flagged, noNotes);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "yes",
+        "1",
+        "on",
+        "TRUE",
+        "maybe"
+      }
+  )
+  void list_filteredByHasImportantNoteThatIsNotTrueOrFalse_returns400NamingIt(String value) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, "hasImportantNote", value).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Bad Request", "Failed to convert 'hasImportantNote' with value: '" + value + "'", null)
+    );
+  }
+
+  @Test
+  void list_withSeveralFilters_combinesThemByAnd_andSortsAndPagesTheResult() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    JobApplicationBody low = createWithNote(user, "Bank Austria", "INTERVIEW", 4000, "2026-03-01T09:00:00Z", true);
+    JobApplicationBody high = createWithNote(user, "Erste Bank", "OFFER", 6000, "2026-05-01T09:00:00Z", true);
+    JobApplicationBody middle = createWithNote(user, "RBI Bank", "INTERVIEW", 5000, "2026-04-01T09:00:00Z", true);
+    createWithNote(user, "Bank of Ireland", "APPLIED", 5000, "2026-04-01T09:00:00Z", true);
+    createWithNote(user, "Lidl", "OFFER", 5000, "2026-04-01T09:00:00Z", true);
+    createWithNote(user, "Unicredit Bank", "OFFER", 3000, "2026-04-01T09:00:00Z", true);
+    createWithNote(user, "Volksbank", "OFFER", 5000, "2025-12-31T23:59:59Z", true);
+    createWithNote(user, "Bank Unflagged", "OFFER", 5000, "2026-04-01T09:00:00Z", false);
+    createWithNote(otherUser, "Other Bank", "OFFER", 5000, "2026-04-01T09:00:00Z", true);
+    String[] filters = {
+      "status",
+      "INTERVIEW,OFFER",
+      "q",
+      "bank",
+      "appliedOnFrom",
+      "2026-01-01T00:00:00Z",
+      "salaryMin",
+      "4000",
+      "hasImportantNote",
+      "true",
+      "sort",
+      "salary,desc",
+      "size",
+      "2"
+    };
+
+    PageBody first = listJobApplications(user, filters);
+    PageBody second = listJobApplications(user, append(filters, "page", "1"));
+
+    assertThat(first.content()).containsExactly(high, middle);
+    assertThat(second.content()).containsExactly(low);
+    assertThat(first.page()).isEqualTo(new PageInfo(2, 0, 3, 2));
   }
 
   @ParameterizedTest

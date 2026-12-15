@@ -4,11 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.todoratanasov.jobtracker.controller.ApiPaths;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,39 +15,11 @@ import org.springframework.test.web.servlet.ResultActions;
 
 public class NotesApiTest extends AbstractIntegrationTest {
 
-  record NoteBody(
-      UUID id,
-      UUID jobApplicationId,
-      String content,
-      boolean important,
-      Instant createdAt,
-      Instant updatedAt
-  ) {
-  }
-
-  private static final String NOTES_URL = ApiPaths.API_PREFIX + ApiPaths.JOB_APPLICATION_NOTES;
-  private static final String NOTE_URL = NOTES_URL + "/{id}";
-
   private JobApplicationClient jobApplications;
 
   @BeforeEach
   void setUp() {
     jobApplications = new JobApplicationClient(mockMvc, jsonMapper);
-  }
-
-  private NoteBody createNote(TestUser user, UUID jobApplicationId, String content, boolean important)
-      throws Exception {
-    return readBody(
-        mockMvc.perform(
-            post(NOTES_URL, jobApplicationId)
-                .header(HttpHeaders.AUTHORIZATION, user.authorization())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"content": "%s", "important":%b}""".formatted(content, important))
-        )
-            .andExpect(status().isCreated()),
-        NoteBody.class
-    );
   }
 
   /** Sends the POST without checking the outcome, for tests that expect it to fail. */
@@ -72,15 +41,6 @@ public class NotesApiTest extends AbstractIntegrationTest {
         )
             .andExpect(status().isOk()),
         NoteBody[].class
-    );
-  }
-
-  private ResultActions editNote(TestUser user, UUID jobApplicationId, UUID noteId, String noteJson) throws Exception {
-    return mockMvc.perform(
-        put(NOTE_URL, jobApplicationId, noteId)
-            .header(HttpHeaders.AUTHORIZATION, user.authorization())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(noteJson)
     );
   }
 
