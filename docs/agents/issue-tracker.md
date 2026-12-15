@@ -36,7 +36,7 @@ The agent merges a pull request only when the user says they are done reviewing 
 1. Rebase onto the latest `main` if it has moved, then squash the branch into one commit named after the ticket, or after the pull request when there is no ticket.
 2. Compare the squashed commit's tree with the head the user reviewed (`git diff <reviewed-head> HEAD`). An empty diff means only history changed. Anything else (a rebase that changed code, a commit added after the review) goes back to the user before merging.
 3. Push with `--force-with-lease` and wait for every check on the squashed commit to pass (`gh pr checks <N> --watch`); `gh pr merge` does not wait for them. A red check goes back to the user.
-4. `gh pr merge <N> --merge --delete-branch`, then pull `main` and delete the local branch.
+4. `gh pr merge <N> --merge --delete-branch`, run from the branch: it also checks out and pulls `main` and deletes the local branch.
 
 ## Done, blockers and reopening
 
