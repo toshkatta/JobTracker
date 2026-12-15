@@ -12,6 +12,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 - A ticket states behaviour a client can see ("duplicates change nothing"), not the Java types that give it ("a set"): a type can bring a side effect, such as a `Set` making the docs say `uniqueItems`
 - A ticket's README and API-docs tasks describe only what its own code makes true; a spec's sentence about several tickets is split, each part going to the ticket that makes it true
+- Every item of a spec's Testing Decisions and README goes into some ticket's checklist when the tickets are written. One the whole feature shares ("one test combines several filters") goes to the last ticket, which can see everything it needs
 - A ticket knows a client, JobTracker-UI included, only through what this repo publishes: the API docs and the README. It never names a client's code, tools, tests, scripts or tickets; a need a client raised is written as any client's need ("a client's end-to-end tests register many **Users**")
 
 ## Branches and pull requests
@@ -41,7 +42,7 @@ The agent merges a pull request only when the user says they are done reviewing 
 
 A local file has nothing that closes it, so its `Status:` line does the job:
 
-- **Done**: a ticket is done when the pull request that implements it merges to `main`. Set `Status: done` in the last commit of that branch. When every ticket in a feature is `done`, set the spec's `Status:` to `done` too; finished specs stay as a record.
+- **Done**: a ticket is done when the pull request that implements it merges to `main`. Set `Status: done` in the last commit of that branch. When every ticket in a feature is `done`, check each of the spec's Testing Decisions and README items against `main`, then set the spec's `Status:` to `done`; finished specs stay as a record.
 - **Blocked by**: list tickets in the same feature by number (`03`) and tickets in another feature as `<feature-slug>/NN` (`docs-drift/05`), each followed by its title in parentheses. A ticket is unblocked when every ticket it lists is `done`; start it only then.
 - **Reopening**: when the user changes their mind about something done, set the ticket's `Status:` back to `needs-triage`, or `ready-for-agent` if the change is already clear, and append what changed and why under `## Comments`. Reopen its spec the same way. A change too big to fit the old ticket becomes a new ticket instead, and the old one stays `done`.
 

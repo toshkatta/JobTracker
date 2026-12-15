@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.networknt.schema.Error;
 import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SchemaRegistryConfig;
 import com.networknt.schema.SpecificationVersion;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
 import java.util.Arrays;
@@ -37,7 +38,11 @@ final class ResponseMatchesDocs implements ResultMatcher {
 
   private final WebApplicationContext context;
   private final JsonMapper jsonMapper;
-  private final SchemaRegistry schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+  // Formats such as date-time are only annotations in JSON Schema 2020-12 unless asserted
+  private final SchemaRegistry schemas = SchemaRegistry.withDefaultDialect(
+      SpecificationVersion.DRAFT_2020_12,
+      builder -> builder.schemaRegistryConfig(SchemaRegistryConfig.builder().formatAssertionsEnabled(true).build())
+  );
   private JsonNode docs;
 
   private ResponseMatchesDocs(WebApplicationContext context, JsonMapper jsonMapper) {
@@ -140,6 +145,9 @@ final class ResponseMatchesDocs implements ResultMatcher {
    * other parameter from its first value. A number or boolean the text doesn't spell stays a string the schema refuses.
    */
   private JsonNode queryValue(JsonNode schema, List<String> values) {
+    assertThat(schema.path("type").isArray())
+        .as("a query parameter documented with the types %s: pin one with @Schema(type = ...)", schema.path("type"))
+        .isFalse();
     if (!schema.path("type").asString().equals("array")) {
       return scalar(schema, values.getFirst());
     }
