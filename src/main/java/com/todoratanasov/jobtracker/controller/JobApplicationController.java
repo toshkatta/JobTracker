@@ -4,6 +4,7 @@ import com.todoratanasov.jobtracker.config.OpenApiConfig;
 import com.todoratanasov.jobtracker.model.JobApplicationFilter;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
+import com.todoratanasov.jobtracker.model.RequestedPage;
 import com.todoratanasov.jobtracker.security.AuthenticatedUser;
 import com.todoratanasov.jobtracker.service.JobApplicationListQuery;
 import com.todoratanasov.jobtracker.service.JobApplicationService;
@@ -17,7 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -59,9 +60,10 @@ public class JobApplicationController {
   public PagedModel<JobApplicationResponse> list(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
       @ParameterObject @Valid JobApplicationFilter filter,
-      @ParameterObject Pageable pageable
+      @ParameterObject @Valid RequestedPage page,
+      @ParameterObject Sort sort
   ) {
-    return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), filter, pageable));
+    return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), filter, page.toPageable(sort)));
   }
 
   @Operation(summary = "Get one of your job applications")

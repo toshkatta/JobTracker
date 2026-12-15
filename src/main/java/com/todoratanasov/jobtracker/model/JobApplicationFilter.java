@@ -59,7 +59,7 @@ public record JobApplicationFilter(
     @Parameter(
         description = "`true`: only job applications with at least one note flagged important. `false`: only those "
             + "with none, including those with no notes. Left out or empty, the list isn't filtered by notes. Any "
-            + "other value is a 400.",
+            + "other value is refused with a 400.",
         schema = @Schema(type = "boolean")
     ) @Nullable Boolean hasImportantNote
 ) {
@@ -75,11 +75,12 @@ public record JobApplicationFilter(
   // An offset's + must be sent as %2B: a bare + in a query string is read as a space
   private static final String INSTANTS = "An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or "
       + "`2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that "
-      + "end of the range is open. A start after its end is a 400; equal ends are an empty range.";
+      + "end of the range is open. A start after its end is refused with a 400; equal ends are an empty "
+      + "range.";
 
   private static final String SALARIES = "A whole number in decimal, 0 or more. With either end set, a job application "
-      + "without a salary never matches. Left out, that end of the range is open. `salaryMin` above `salaryMax` is a "
-      + "400; equal ends match that salary alone.";
+      + "without a salary never matches. Left out, that end of the range is open. `salaryMin` above `salaryMax` is "
+      + "refused with a 400; equal ends match that salary alone.";
 
   // A list, not a set: the docs would otherwise say uniqueItems, refusing the duplicates the server accepts
   public JobApplicationFilter(
