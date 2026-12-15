@@ -10,7 +10,7 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 ### Domain docs
 
-Single-context: one root `GLOSSARY.md`. There is no `docs/adr/` yet: decisions live in the README's "Design decisions" section and in the specs under `.scratch/`. See `docs/agents/domain.md`.
+Single-context: one root `GLOSSARY.md`. Decisions: ADRs in `docs/adr/`, the rest in the README's "Design decisions" and the specs under `.scratch/`. See `docs/agents/domain.md`.
 
 ### Testing
 

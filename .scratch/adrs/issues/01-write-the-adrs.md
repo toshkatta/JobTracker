@@ -6,17 +6,17 @@ API clients: nothing the server sends changes.
 
 **Blocked by:** none.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `docs/adr/0001-ownership-returns-404.md`
-- [ ] `docs/adr/0002-refresh-token-families.md`
-- [ ] `docs/adr/0003-browser-refresh-token-in-cookie.md`
-- [ ] `docs/adr/0004-rate-limits-per-client-address.md`
-- [ ] `docs/adr/0005-half-open-instant-ranges.md`
-- [ ] `docs/adr/0006-api-docs-checked-against-responses.md`
-- [ ] Each ADR's facts checked against the spec or ticket that made the decision and against the code as it is
-- [ ] README: those decisions' bullets one sentence each with a link; the token-cleanup and CORS/CSRF bullets merged as the spec says; `docs/adr/` in the project structure; every link resolves
-- [ ] `CLAUDE.md` and `docs/agents/domain.md` send readers to `docs/adr/`
+- [x] `docs/adr/0001-ownership-returns-404.md`
+- [x] `docs/adr/0002-refresh-token-families.md`
+- [x] `docs/adr/0003-browser-refresh-token-in-cookie.md`
+- [x] `docs/adr/0004-rate-limits-per-client-address.md`
+- [x] `docs/adr/0005-half-open-instant-ranges.md`
+- [x] `docs/adr/0006-api-docs-checked-against-responses.md`
+- [x] Each ADR's facts checked against the spec or ticket that made the decision and against the code as it is
+- [x] README: those decisions' bullets one sentence each with a link; the token-cleanup and CORS/CSRF bullets merged as the spec says; `docs/adr/` in the project structure; every link resolves
+- [x] `CLAUDE.md` and `docs/agents/domain.md` send readers to `docs/adr/`
 
 ## Comments
 
