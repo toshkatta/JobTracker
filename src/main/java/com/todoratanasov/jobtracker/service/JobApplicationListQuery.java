@@ -1,5 +1,6 @@
 package com.todoratanasov.jobtracker.service;
 
+import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.anyContains;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.ownedBy;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.statusIn;
 import static java.util.Map.entry;
@@ -46,7 +47,12 @@ public class JobApplicationListQuery {
   /** Throws InvalidSortException, before touching the database, when a sort field is not sortable. */
   public Page<JobApplication> findAll(UUID ownerId, JobApplicationFilter filter, Pageable pageable) {
     Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort(pageable.getSort()));
-    return repository.findAll(ownedBy(ownerId).and(statusIn(filter.status())), sorted);
+    var conditions = ownedBy(ownerId)
+        .and(statusIn(filter.status()))
+        .and(anyContains(filter.company(), "company"))
+        .and(anyContains(filter.position(), "position"))
+        .and(anyContains(filter.q(), "company", "position"));
+    return repository.findAll(conditions, sorted);
   }
 
   private static Sort sort(Sort requested) {

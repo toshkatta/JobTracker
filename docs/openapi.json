@@ -433,6 +433,36 @@
             }
           },
           {
+            "name": "company",
+            "in": "query",
+            "description": "Only return job applications whose company contains this text. Case is ignored, accents are not; `%` and `_` match themselves. Surrounding whitespace is ignored, but counts toward the length. Left out, empty or only whitespace, it doesn't narrow the list.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "position",
+            "in": "query",
+            "description": "Only return job applications whose position contains this text. Case is ignored, accents are not; `%` and `_` match themselves. Surrounding whitespace is ignored, but counts toward the length. Left out, empty or only whitespace, it doesn't narrow the list.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only return job applications whose company or position contains this text. Combines with `company` and `position` by AND. Case is ignored, accents are not; `%` and `_` match themselves. Surrounding whitespace is ignored, but counts toward the length. Left out, empty or only whitespace, it doesn't narrow the list.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "Zero-based page index (0..N)",
