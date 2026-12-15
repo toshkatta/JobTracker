@@ -36,7 +36,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 
 ### Option 1: everything in Docker
 
-The only prerequisite is Docker.
+Prerequisites: Docker, and `openssl` to generate the secret.
 
 ```bash
 git clone https://github.com/toshkatta/JobTracker.git
@@ -50,9 +50,7 @@ openssl rand -base64 32        # paste the output as JWT_SECRET in .env
 docker compose --profile app up --build
 ```
 
-The API is at http://localhost:8081. The first build takes a few minutes; later ones reuse cached layers. Stop everything with `docker compose --profile app down` (your data stays in the `pgdata` volume; add `-v` to delete it too). The API and the database come back on their own after a reboot, unless you stopped them.
-
-With the git hooks enabled (`git config core.hooksPath .githooks`), pulling `main` rebuilds and restarts a running API container, so it always serves the merged version. The old container keeps serving while the image builds, and a merge that changes only tickets, specs or docs leaves it running as it is.
+The API is at http://localhost:8081. The first build takes a few minutes; later ones reuse cached layers. Stop everything with `docker compose --profile app down` (your data stays in the `pgdata` volume; add `-v` to delete it too). The API and the database come back on their own after a reboot, unless you stopped them. To have it rebuild itself whenever you pull `main`, see [Development](#development).
 
 ### Option 2: run from source
 
@@ -69,10 +67,6 @@ docker compose up -d
 ```
 
 Flyway creates the schema automatically on startup. The credentials in `docker-compose.yaml` and `application.properties` are for local development only.
-
-### Running a client's end-to-end tests
-
-A test suite registers and logs in many times from `localhost`, so the default rate limits (10 registrations an hour, 10 logins a minute) soon answer `429`: a few runs within an hour use up the registrations, and two runs in quick succession the logins. On your own machine, raise them by uncommenting `LOGIN_RATE_LIMIT` and `REGISTER_RATE_LIMIT` in your `.env` (copy them from `.env.example` if your `.env` predates them), then restart the API. This works with either option above. Keep them commented out anywhere but your own machine.
 
 ### API documentation
 
@@ -99,7 +93,7 @@ curl "http://localhost:8081/api/job-applications?status=INTERVIEW&status=OFFER&q
   -H "Authorization: Bearer $TOKEN"
 ```
 
-`appliedOn` is required: when you applied, as an ISO 8601 date-time in UTC such as `2026-12-02T09:30:00Z`. Convert the local date and time to UTC before sending it. It must not be in the future, and a date without a time is rejected. Responses always return it in UTC with the `Z` suffix.
+`appliedOn` is required: when you applied, as a UTC date-time such as `2026-12-02T09:30:00Z`, not in the future.
 
 ### Run the tests
 
@@ -113,7 +107,18 @@ Docker must be running: the integration tests start a throwaway PostgreSQL conta
 
 To reuse the test database container between runs (about 10 seconds faster per run), add `testcontainers.reuse.enable=true` to `~/.testcontainers.properties`; each run still starts from an empty schema. Remove the container with `docker rm -f $(docker ps -q --filter label=jobtracker.checkout)`.
 
-Two hooks in `.githooks/`: `pre-commit` runs both style checks (no tests) before every commit, and `post-merge` rebuilds a running API container after `main` is pulled (see "Option 1"). Enable them once per clone with `git config core.hooksPath .githooks`.
+## Development
+
+### Git hooks
+
+Two hooks in `.githooks/`; enable them once per clone with `git config core.hooksPath .githooks`.
+
+- `pre-commit` runs both style checks (no tests) before every commit.
+- `post-merge` rebuilds and restarts a running API container after `main` is pulled, so it always serves the merged version. The old container keeps serving while the image builds, and a merge that changes only tickets, specs or docs leaves it running as it is.
+
+### Running a client's end-to-end tests
+
+A test suite registers and logs in many times from `localhost`, so the default rate limits (10 registrations an hour, 10 logins a minute) soon answer `429`: a few runs within an hour use up the registrations, and two runs in quick succession the logins. On your own machine, raise them by uncommenting `LOGIN_RATE_LIMIT` and `REGISTER_RATE_LIMIT` in your `.env` (copy them from `.env.example` if your `.env` predates them), then restart the API. This works with either way of running it. Keep them commented out anywhere but your own machine.
 
 ## API overview
 
@@ -135,7 +140,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
 | GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired, or its user no longer exists) |
-| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `salaryMin`, `salaryMax` (inclusive; no salary never matches), `hasImportantNote` (`true` or `false`), `page`, `size` (max 100), `sort` |
+| GET | `/job-applications` | List your job applications, filtered by `status`, `company`, `position`, `q`, `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore`, `salaryMin`, `salaryMax` and `hasImportantNote`, paged with `page`, `size` and `sort`. Swagger UI gives each parameter's rules |
 | POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
 | PUT | `/job-applications/{id}` | Replace one |
@@ -177,6 +182,8 @@ config/                            shared code-style configuration (formatter, C
 Dockerfile                         multi-stage build of the API image
 docker-compose.yaml                PostgreSQL, and the API under the "app" profile
 .scratch/                          feature specs and tickets, one folder per feature
+GLOSSARY.md                        the domain's terms, used in code, docs and tickets
+docs/openapi.json                  the committed API document; a test fails when it drifts
 docs/agents/                       notes for coding agents (testing, issue tracker, glossary use)
 ```
 
@@ -208,7 +215,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 
 - Rate limits are kept in memory, so they reset when the app restarts, and each instance counts separately.
 - Access tokens cannot be revoked before they expire (at most 15 minutes).
-- No roles or companies yet; every account is a regular user.
+- A job application's company is free text, so the same company typed two ways counts as two.
 - The OpenAPI document and Swagger UI are off in the `prod` profile unless `DOCS_ENABLED=true`, which turns both on.
 - An encoded slash in the path (`%2F`, as in `/api/job-applications/a%2Fb`) gets a `400` HTML page from Tomcat, not a `problem+json` body: Tomcat rejects it before the request reaches the application.
 - The database credentials in `docker-compose.yaml` are local development values and must be replaced in any real deployment.
@@ -219,8 +226,8 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - [x] GitHub Actions CI
 - [x] Dockerfile and a single-command `docker compose` for the whole stack
 - [x] Production profile and health checks (Spring Boot Actuator)
-- [ ] Frontend client
-- [ ] Companies and roles
+- [x] A web client: [JobTracker UI](https://github.com/toshkatta/JobTracker-UI), one client built on this API
+- [ ] Companies as their own records, shared across a user's job applications
 
 ## License
 

@@ -9,6 +9,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Before implementing a ticket, search the other open tickets in `.scratch/` for the schemas, fields and files it touches; overlapping tickets often record facts already checked
+- A ticket that adds, removes or renames an endpoint has a task to retake `docs/swagger-ui.png` (dark theme, 1280 wide, from the top of Swagger UI to the last endpoint, cut above Schemas), so the README's picture shows every endpoint
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 - A ticket states behaviour a client can see ("duplicates change nothing"), not the Java types that give it ("a set"): a type can bring a side effect, such as a `Set` making the docs say `uniqueItems`
 - A ticket's README and API-docs tasks describe only what its own code makes true; a spec's sentence about several tickets is split, each part going to the ticket that makes it true
