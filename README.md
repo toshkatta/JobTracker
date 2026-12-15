@@ -135,7 +135,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
 | GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired, or its user no longer exists) |
-| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `page`, `size` (max 100), `sort` |
+| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
 | PUT | `/job-applications/{id}` | Replace one |
@@ -194,7 +194,7 @@ Layered architecture: controllers handle HTTP only, services hold the rules, rep
 - **Stateless access tokens.** Access tokens live 15 minutes and are validated without a database lookup.
 - **UUIDv7 primary keys** are not guessable and, being time-ordered, keep database indexes efficient.
 - **Text lengths count Unicode code points.** An emoji is one character, the way the OpenAPI document's `maxLength` (JSON Schema) and PostgreSQL's `VARCHAR` count it, so a request that passes a client's schema check isn't refused for its length. Bean Validation's `@Size` counts UTF-16 units instead, where an emoji is two; the password is also counted after NFC normalization.
-- **List filters combine by AND, the values of one filter by OR.** `status=INTERVIEW&status=OFFER` lists the job applications at either; adding another filter narrows that further. A filter left out or sent empty doesn't narrow the list.
+- **List filters combine by AND, the values of one filter by OR.** `status=INTERVIEW&status=OFFER` lists the job applications at either; adding another filter narrows that further. A filter left out or sent empty doesn't narrow the list. Time ranges are half-open (`from <= value < before`) and take instants with an offset, not dates, so back-to-back ranges neither overlap nor leave a gap, and only the client decides where the user's day starts.
 - **Sorting is whitelisted** to an explicit list of fields, so clients can't sort by arbitrary entity fields, and a new response field isn't sortable until someone adds it.
 - **Flyway owns the schema.** Hibernate only validates it (`ddl-auto=validate`).
 - **Tests treat the API as a black box.** Integration tests send real requests through the full security filter chain to a real database. Test DTOs are deliberately separate from the production ones, so renaming a JSON field breaks a test.

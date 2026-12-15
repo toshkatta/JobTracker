@@ -1,11 +1,19 @@
 package com.todoratanasov.jobtracker.repository;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
+import com.todoratanasov.jobtracker.entity.StoredInstant;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -43,6 +51,44 @@ public final class JobApplicationSpecifications {
               .toArray(Predicate[]::new)
       );
     };
+  }
+
+  /** Applied on within {@code [from, before)}; either end left out is open. */
+  public static Specification<JobApplication> appliedOnIn(@Nullable Instant from, @Nullable Instant before) {
+    return instantIn(root -> root.get("appliedOn"), from, before);
+  }
+
+  /** Last updated within {@code [from, before)}; either end left out is open. */
+  public static Specification<JobApplication> updatedAtIn(@Nullable Instant from, @Nullable Instant before) {
+    return instantIn(root -> root.get("timestamps").get("updatedAt"), from, before);
+  }
+
+  /** Half-open, so back-to-back ranges neither overlap nor leave a gap. */
+  private static Specification<JobApplication> instantIn(
+      Function<Root<JobApplication>, Path<Instant>> instant,
+      @Nullable Instant from,
+      @Nullable Instant before
+  ) {
+    return (root, query, cb) -> {
+      List<Predicate> conditions = new ArrayList<>();
+      if (from != null) {
+        conditions.add(cb.greaterThanOrEqualTo(instant.apply(root), nextStoredInstant(from)));
+      }
+      if (before != null) {
+        conditions.add(cb.lessThan(instant.apply(root), nextStoredInstant(before)));
+      }
+      return conditions.isEmpty() ? null : cb.and(conditions.toArray(Predicate[]::new));
+    };
+  }
+
+  /**
+   * The first instant the database can store at or after this one. The database keeps microseconds, and the driver
+   * would round a finer bound to the nearest, moving it to either side of a stored value; for whole microseconds,
+   * {@code value >= bound} and {@code value < bound} mean the same with this bound as with the exact one.
+   */
+  private static Instant nextStoredInstant(Instant instant) {
+    Instant stored = StoredInstant.of(instant);
+    return stored.equals(instant) ? stored : stored.plus(1, ChronoUnit.MICROS);
   }
 
   /** The text with LIKE's wildcards and its escape character matching themselves. */

@@ -463,6 +463,46 @@
             }
           },
           {
+            "name": "appliedOnFrom",
+            "in": "query",
+            "description": "Only return job applications applied on at or after this instant (inclusive). An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or `2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that end of the range is open. A start after its end is a 400; equal ends are an empty range.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "appliedOnBefore",
+            "in": "query",
+            "description": "Only return job applications applied on before this instant (exclusive). An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or `2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that end of the range is open. A start after its end is a 400; equal ends are an empty range.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "updatedAtFrom",
+            "in": "query",
+            "description": "Only return job applications last updated at or after this instant (inclusive). An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or `2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that end of the range is open. A start after its end is a 400; equal ends are an empty range.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "updatedAtBefore",
+            "in": "query",
+            "description": "Only return job applications last updated before this instant (exclusive). An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or `2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that end of the range is open. A start after its end is a 400; equal ends are an empty range.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "Zero-based page index (0..N)",

@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.model;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -10,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * The filters of the job application list, bound from the query string. Different filters combine with AND, several
  * values of one filter with OR; a filter left out or sent empty doesn't narrow the list.
  */
+@RangesInOrder
 public record JobApplicationFilter(
     @Parameter(
         description = "Only return job applications at any of these statuses. Repeat the parameter for each "
@@ -28,7 +30,23 @@ public record JobApplicationFilter(
         description = "Only return job applications whose company or position contains this text. Combines with "
             + "`company` and `position` by AND. " + TEXT_MATCHING,
         schema = @Schema(maxLength = TEXT_MAX_LENGTH)
-    ) @TextLength(max = TEXT_MAX_LENGTH) @Nullable String q
+    ) @TextLength(max = TEXT_MAX_LENGTH) @Nullable String q,
+    @Parameter(
+        description = "Only return job applications applied on at or after this instant (inclusive). " + INSTANTS,
+        schema = @Schema(type = "string", format = "date-time")
+    ) @Nullable Instant appliedOnFrom,
+    @Parameter(
+        description = "Only return job applications applied on before this instant (exclusive). " + INSTANTS,
+        schema = @Schema(type = "string", format = "date-time")
+    ) @Nullable Instant appliedOnBefore,
+    @Parameter(
+        description = "Only return job applications last updated at or after this instant (inclusive). " + INSTANTS,
+        schema = @Schema(type = "string", format = "date-time")
+    ) @Nullable Instant updatedAtFrom,
+    @Parameter(
+        description = "Only return job applications last updated before this instant (exclusive). " + INSTANTS,
+        schema = @Schema(type = "string", format = "date-time")
+    ) @Nullable Instant updatedAtBefore
 ) {
 
   /** As long as the company and position fields: longer text can't be contained in either. */
@@ -39,12 +57,21 @@ public record JobApplicationFilter(
       + "Surrounding whitespace is ignored, but counts toward the length. Left out, empty or only whitespace, it "
       + "doesn't narrow the list.";
 
+  // An offset's + must be sent as %2B: a bare + in a query string is read as a space
+  private static final String INSTANTS = "An ISO 8601 date-time with an offset, such as `2026-12-01T00:00:00Z` or "
+      + "`2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that "
+      + "end of the range is open. A start after its end is a 400; equal ends are an empty range.";
+
   // A list, not a set: the docs would otherwise say uniqueItems, refusing the duplicates the server accepts
   public JobApplicationFilter(
       @Nullable List<JobApplicationStatus> status,
       @Nullable String company,
       @Nullable String position,
-      @Nullable String q
+      @Nullable String q,
+      @Nullable Instant appliedOnFrom,
+      @Nullable Instant appliedOnBefore,
+      @Nullable Instant updatedAtFrom,
+      @Nullable Instant updatedAtBefore
   ) {
     // An empty value (status=) binds as a null element, or as no list at all
     this.status = (status == null) ? List.of() : status.stream().filter(Objects::nonNull).distinct().toList();
@@ -52,5 +79,17 @@ public record JobApplicationFilter(
     this.company = company;
     this.position = position;
     this.q = q;
+    this.appliedOnFrom = appliedOnFrom;
+    this.appliedOnBefore = appliedOnBefore;
+    this.updatedAtFrom = updatedAtFrom;
+    this.updatedAtBefore = updatedAtBefore;
+  }
+
+  /** The ranges RangesInOrder checks, each by the parameter names a client sent. */
+  List<RangesInOrder.Range<?>> ranges() {
+    return List.of(
+        new RangesInOrder.Range<>("appliedOnFrom", appliedOnFrom, "appliedOnBefore", appliedOnBefore),
+        new RangesInOrder.Range<>("updatedAtFrom", updatedAtFrom, "updatedAtBefore", updatedAtBefore)
+    );
   }
 }
