@@ -67,6 +67,43 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     );
   }
 
+  /** Lists with the given query parameters, name then value, sent as they are: MockMvc encodes them. */
+  private ResultActions listJobApplicationsWith(TestUser user, String... namesAndValues) throws Exception {
+    var request = get(JOB_APPLICATIONS_URL).header(HttpHeaders.AUTHORIZATION, user.authorization());
+    for (int i = 0; i < namesAndValues.length; i += 2) {
+      request.queryParam(namesAndValues[i], namesAndValues[i + 1]);
+    }
+    return mockMvc.perform(request);
+  }
+
+  private PageBody listJobApplications(TestUser user, String... namesAndValues) throws Exception {
+    return readBody(listJobApplicationsWith(user, namesAndValues).andExpect(status().isOk()), PageBody.class);
+  }
+
+  private JobApplicationBody createWithCompanyAndPosition(TestUser user, String company, String position)
+      throws Exception {
+    Map<String, Object> body = Map.of(
+        "company",
+        company,
+        "position",
+        position,
+        "status",
+        "APPLIED",
+        "appliedOn",
+        "2026-11-20T09:30:00Z"
+    );
+    return readBody(
+        mockMvc.perform(
+            post(JOB_APPLICATIONS_URL)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(body))
+        )
+            .andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+  }
+
   @Test
   void create_returnsTheCreatedJobApplication_andItCanBeFetched() throws Exception {
     TestUser user = registerAndLogin();
@@ -269,6 +306,131 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(error).isEqualTo(
         new ErrorBody("Bad Request", "Failed to convert 'status' with value: '" + rejected + "'", null)
     );
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "company",
+        "position"
+      }
+  )
+  void list_filteredByText_returnsTheCallersJobApplicationsContainingItInAnyCase(String field) throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    JobApplicationBody match = createWithCompanyAndPosition(user, "Deutsche Bank AG", "Investment Banking Analyst");
+    createWithCompanyAndPosition(user, "Kaufland", "Cashier");
+    createWithCompanyAndPosition(otherUser, "Deutsche Bank AG", "Investment Banking Analyst");
+
+    PageBody page = listJobApplications(user, field, "bAnK");
+
+    assertThat(page.content()).containsExactly(match);
+    assertThat(page.page().totalElements()).isEqualTo(1);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "100% Bio | 100 Bio  | 100%",
+        "A_B      | AxB      | A_B",
+        "C\\D    | CD       | C\\D",
+        "C\\%D   | C%D      | C\\%"
+      }
+  )
+  void list_filteredByText_matchesWildcardsAndTheEscapeCharacterLiterally(String match, String other, String text)
+      throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody matching = createWithCompanyAndPosition(user, match, "Dev");
+    createWithCompanyAndPosition(user, other, "Dev");
+
+    assertThat(listJobApplications(user, "company", text).content()).containsExactly(matching);
+  }
+
+  @Test
+  void list_filteredByText_ignoresTheCaseOfAnAccentedLetter_butDoesNotMatchItWithItsPlainOne() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody zurich = jobApplications.create(user, "Zürich Versicherung");
+
+    assertThat(listJobApplications(user, "company", "ZÜRICH").content()).containsExactly(zurich);
+    assertThat(listJobApplications(user, "company", "zurich").content()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "company",
+        "position",
+        "q"
+      }
+  )
+  void list_filteredByWhitespaceOnly_isNotFiltered_andSurroundingWhitespaceIsTrimmed(String parameter)
+      throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody bank = createWithCompanyAndPosition(user, "Bank Austria", "Bank Teller");
+    JobApplicationBody lidl = createWithCompanyAndPosition(user, "Lidl", "Cashier");
+
+    assertThat(listJobApplications(user, parameter, " \t ").content()).containsExactlyInAnyOrder(bank, lidl);
+    assertThat(listJobApplications(user, parameter, "").content()).containsExactlyInAnyOrder(bank, lidl);
+    assertThat(listJobApplications(user, parameter, "  bank ").content()).containsExactly(bank);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "company",
+        "position",
+        "q"
+      }
+  )
+  void list_filteredByText_countsCodePointsAsSent_upTo100(String parameter) throws Exception {
+    TestUser user = registerAndLogin();
+    String hundredEmoji = "🚀".repeat(100);
+    JobApplicationBody rockets = createWithCompanyAndPosition(user, hundredEmoji, hundredEmoji);
+    createWithCompanyAndPosition(user, "Lidl", "Cashier");
+
+    PageBody page = listJobApplications(user, parameter, hundredEmoji);
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, hundredEmoji + "🚀").andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+    ErrorBody paddedError = readBody(
+        listJobApplicationsWith(user, parameter, " " + hundredEmoji).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(page.content()).containsExactly(rockets);
+    assertThat(error.errors())
+        .containsExactly(new FieldErrorBody(parameter, "length must be at most 100 characters"));
+    assertThat(paddedError.errors())
+        .containsExactly(new FieldErrorBody(parameter, "length must be at most 100 characters"));
+  }
+
+  @Test
+  void list_filteredByQ_returnsTheJobApplicationsWithTheTextInCompanyOrPosition() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    JobApplicationBody inCompany = createWithCompanyAndPosition(user, "Bank Austria", "Teller");
+    JobApplicationBody inPosition = createWithCompanyAndPosition(user, "Acme", "Banking Analyst");
+    createWithCompanyAndPosition(user, "Lidl", "Cashier");
+    createWithCompanyAndPosition(otherUser, "Bank Austria", "Teller");
+
+    PageBody page = listJobApplications(user, "q", "BANK");
+
+    assertThat(page.content()).containsExactlyInAnyOrder(inCompany, inPosition);
+    assertThat(page.page().totalElements()).isEqualTo(2);
+  }
+
+  @Test
+  void list_filteredByQAndCompany_returnsOnlyTheJobApplicationsMatchingBoth() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody both = createWithCompanyAndPosition(user, "Bank Austria", "Developer");
+    createWithCompanyAndPosition(user, "Acme", "Developer");
+    createWithCompanyAndPosition(user, "Bank Austria", "Teller");
+
+    PageBody page = listJobApplications(user, "q", "dev", "company", "bank");
+
+    assertThat(page.content()).containsExactly(both);
   }
 
   @ParameterizedTest
