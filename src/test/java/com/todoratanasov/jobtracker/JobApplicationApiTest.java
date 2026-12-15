@@ -200,6 +200,78 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "?status=INTERVIEW&status=OFFER",
+        "?status=INTERVIEW,OFFER"
+      }
+  )
+  void list_filteredBySeveralStatuses_returnsTheCallersJobApplicationsAtAnyOfThem(String query) throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    jobApplications.create(user, "Kaufland", "APPLIED");
+    JobApplicationBody lidl = jobApplications.create(user, "Lidl", "INTERVIEW");
+    JobApplicationBody metro = jobApplications.create(user, "Metro", "OFFER");
+    jobApplications.create(otherUser, "Billa", "INTERVIEW");
+    jobApplications.create(otherUser, "Penny", "OFFER");
+
+    PageBody page = listJobApplications(user, query);
+
+    assertThat(page.content()).containsExactlyInAnyOrder(lidl, metro);
+    assertThat(page.page().totalElements()).isEqualTo(2);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "?status=INTERVIEW&status=INTERVIEW",
+        "?status=INTERVIEW,INTERVIEW"
+      }
+  )
+  void list_filteredByTheSameStatusTwice_returnsWhatItDoesForItOnce(String query) throws Exception {
+    TestUser user = registerAndLogin();
+    jobApplications.create(user, "Kaufland", "APPLIED");
+    JobApplicationBody lidl = jobApplications.create(user, "Lidl", "INTERVIEW");
+
+    PageBody page = listJobApplications(user, query);
+
+    assertThat(page.content()).containsExactly(lidl);
+    assertThat(page.page().totalElements()).isEqualTo(1);
+  }
+
+  @Test
+  void list_withAnEmptyStatus_isNotFiltered() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody kaufland = jobApplications.create(user, "Kaufland", "APPLIED");
+    JobApplicationBody lidl = jobApplications.create(user, "Lidl", "INTERVIEW");
+
+    assertThat(listJobApplications(user, "?status=").content()).containsExactlyInAnyOrder(kaufland, lidl);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "?status=NOPE                   | NOPE",
+        "?status=INTERVIEW,NOPE         | INTERVIEW,NOPE",
+        "?status=INTERVIEW&status=NOPE  | INTERVIEW,NOPE"
+      }
+  )
+  void list_filteredByAnUnknownStatus_returns400NamingStatus(String query, String rejected) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        mockMvc.perform(get(JOB_APPLICATIONS_URL + query).header(HttpHeaders.AUTHORIZATION, user.authorization()))
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Bad Request", "Failed to convert 'status' with value: '" + rejected + "'", null)
+    );
+  }
+
+  @ParameterizedTest
   @CsvSource(
     {
       "REJECTED, APPLIED",
