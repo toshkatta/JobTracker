@@ -38,7 +38,7 @@ Each request flows controller → service → repository. Each layer has one job
 - **Times are `Instant`, in UTC.** Durations are `Duration`. Never a bare `long` of milliseconds.
 - **Entities set every `Instant` through `StoredInstant` or `Timestamps`**, which keep microseconds, the precision Postgres stores, so a response built from the entity matches a later read. Checkstyle enforces it.
 - **"Maybe there's a value" is an `Optional`.** Repository lookups return `Optional` and callers use `.orElseThrow(...)`. Public methods return a value, an `Optional`, or throw; they never return `null`.
-- **Settings come from configuration** when a deployment may change them (`@ConfigurationProperties` such as `JwtProperties`: lifetimes, URLs, page sizes), never from literals in main code. A value that must stay the same in every deployment, such as a password-hash parameter that stored hashes depend on, is a named constant. Secrets come from environment variables, never from a committed properties file.
+- **Settings come from configuration** when a deployment may change them (`@ConfigurationProperties` such as `JwtProperties`: lifetimes, URLs), never from literals in main code. A value that must stay the same in every deployment is a named constant: a password-hash parameter that stored hashes depend on, or a bound or default the API docs publish to every client (the list's page sizes). Secrets come from environment variables, never from a committed properties file.
 - **A setting only an annotation reads** (`@Scheduled(cron = "${…}")`) stays a plain property, not in a `@ConfigurationProperties` record: Spring resolves and checks it at startup.
 - **Schema changes are a new Flyway file**, `V<next>__<what_it_does>.sql`, matching the entity change in the same commit.
 
@@ -46,6 +46,7 @@ Each request flows controller → service → repository. Each layer has one job
 
 - **Errors are exceptions.** A service throws a specific exception (`NoteNotFoundException`), and `GlobalExceptionHandler` turns it into a `ProblemDetail`. Controllers do not build error responses. The one exception today is `InvalidRefreshTokenException.toProblem()`, which the web controller needs in order to attach a cookie.
 - **Every endpoint is documented:** an `@Operation`, and one `@ApiResponse` per status it can return. Shared errors use `ref = OpenApiConfig.…` instead of being redefined. A status every operation of one kind can return (the 406 on any operation that returns a body, the 415 on any operation with a request body, the 400 and the 500 on every operation) is added by an `OpenApiCustomizer` in `OpenApiConfig`, so a new endpoint can't forget it. An error raised before routing (Spring Security's firewall, a filter) reaches every operation, so its status is one of these.
+- **A description says a value is refused with a status** ("Any other value is refused with a 400"), never that the value is one, and it names the accepted values before "any other value".
 - **Schema examples reuse `ApiExamples`.** A field's `example` uses the existing constant for that kind of value (`TIMESTAMP` for any UTC instant, the matching id constant). Add a constant only for a value of a different shape.
 
 ## Tests
