@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.service;
 
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.anyContains;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.appliedOnIn;
+import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.hasImportantNote;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.ownedBy;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.salaryIn;
 import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.statusIn;
@@ -57,7 +58,8 @@ public class JobApplicationListQuery {
         .and(anyContains(filter.q(), "company", "position"))
         .and(appliedOnIn(filter.appliedOnFrom(), filter.appliedOnBefore()))
         .and(updatedAtIn(filter.updatedAtFrom(), filter.updatedAtBefore()))
-        .and(salaryIn(filter.salaryMin(), filter.salaryMax()));
+        .and(salaryIn(filter.salaryMin(), filter.salaryMax()))
+        .and(hasImportantNote(filter.hasImportantNote()));
     return repository.findAll(conditions, sorted);
   }
 

@@ -1,12 +1,14 @@
 package com.todoratanasov.jobtracker.repository;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
+import com.todoratanasov.jobtracker.entity.Note;
 import com.todoratanasov.jobtracker.entity.StoredInstant;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -80,6 +82,24 @@ public final class JobApplicationSpecifications {
       }
       // A comparison with a missing salary is never true in SQL, so no IS NOT NULL is needed
       return allOf(cb, conditions);
+    };
+  }
+
+  /**
+   * {@code true}: at least one note flagged important; {@code false}: none, including no notes; null doesn't narrow the
+   * list. An EXISTS subquery rather than a join, so a job application with several important notes is one row, and
+   * the page's total counts it once.
+   */
+  public static Specification<JobApplication> hasImportantNote(@Nullable Boolean wanted) {
+    return (root, query, cb) -> {
+      if (wanted == null) {
+        return null;
+      }
+      Subquery<Integer> importantNote = query.subquery(Integer.class);
+      Root<Note> note = importantNote.from(Note.class);
+      importantNote.select(cb.literal(1))
+          .where(cb.equal(note.get("jobApplication"), root), cb.isTrue(note.get("important")));
+      return wanted ? cb.exists(importantNote) : cb.not(cb.exists(importantNote));
     };
   }
 

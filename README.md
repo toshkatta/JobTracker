@@ -9,7 +9,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 ## Features
 
 - **Authentication**: registration and login with Argon2id-hashed passwords, short-lived JWT access tokens and rotating refresh tokens with theft detection (see [Design decisions](#design-decisions))
-- **Job applications**: full CRUD with filtering by status, sorting and pagination
+- **Job applications**: full CRUD with filtering (status, company and position text, applied-on and last-updated ranges, salary range, important notes), sorting and pagination
 - **Notes**: notes attached to each job application, with an "important" flag
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
 - **Validation and errors**: Bean Validation, and every error (including 401) as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response
@@ -95,7 +95,7 @@ curl -X POST http://localhost:8081/api/job-applications \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","salary":5000,"appliedOn":"2026-12-02T09:30:00Z"}'
 
-curl "http://localhost:8081/api/job-applications?status=INTERVIEW&status=OFFER&sort=salary,desc&size=10" \
+curl "http://localhost:8081/api/job-applications?status=INTERVIEW&status=OFFER&q=bank&appliedOnFrom=2026-01-01T00:00:00Z&salaryMin=4000&hasImportantNote=true&sort=salary,desc&size=10" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -135,7 +135,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
 | GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired, or its user no longer exists) |
-| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `salaryMin`, `salaryMax` (inclusive; no salary never matches), `page`, `size` (max 100), `sort` |
+| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `salaryMin`, `salaryMax` (inclusive; no salary never matches), `hasImportantNote` (`true` or `false`), `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
 | PUT | `/job-applications/{id}` | Replace one |

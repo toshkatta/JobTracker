@@ -55,7 +55,13 @@ public record JobApplicationFilter(
     @Parameter(
         description = "Only return job applications with a salary of at most this (inclusive). " + SALARIES,
         schema = @Schema(type = "integer", format = "int32", minimum = "0")
-    ) @PositiveOrZero @Nullable Integer salaryMax
+    ) @PositiveOrZero @Nullable Integer salaryMax,
+    @Parameter(
+        description = "`true`: only job applications with at least one note flagged important. `false`: only those "
+            + "with none, including those with no notes. Left out or empty, the list isn't filtered by notes. Any "
+            + "other value is a 400.",
+        schema = @Schema(type = "boolean")
+    ) @Nullable Boolean hasImportantNote
 ) {
 
   /** As long as the company and position fields: longer text can't be contained in either. */
@@ -86,7 +92,8 @@ public record JobApplicationFilter(
       @Nullable Instant updatedAtFrom,
       @Nullable Instant updatedAtBefore,
       @Nullable Integer salaryMin,
-      @Nullable Integer salaryMax
+      @Nullable Integer salaryMax,
+      @Nullable Boolean hasImportantNote
   ) {
     // An empty value (status=) binds as a null element, or as no list at all
     this.status = (status == null) ? List.of() : status.stream().filter(Objects::nonNull).distinct().toList();
@@ -100,6 +107,7 @@ public record JobApplicationFilter(
     this.updatedAtBefore = updatedAtBefore;
     this.salaryMin = salaryMin;
     this.salaryMax = salaryMax;
+    this.hasImportantNote = hasImportantNote;
   }
 
   /** The ranges RangesInOrder checks, each by the parameter names a client sent. */
