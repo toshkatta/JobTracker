@@ -1,13 +1,12 @@
 package com.todoratanasov.jobtracker.service;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
+import com.todoratanasov.jobtracker.model.JobApplicationFilter;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
-import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
 import com.todoratanasov.jobtracker.repository.UserRepository;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,8 +33,8 @@ public class JobApplicationService {
   }
 
   @Transactional(readOnly = true)
-  public Page<JobApplicationResponse> findAll(UUID ownerId, @Nullable JobApplicationStatus status, Pageable pageable) {
-    return listQuery.findAll(ownerId, status, pageable).map(JobApplicationResponse::from);
+  public Page<JobApplicationResponse> findAll(UUID ownerId, JobApplicationFilter filter, Pageable pageable) {
+    return listQuery.findAll(ownerId, filter, pageable).map(JobApplicationResponse::from);
   }
 
   @Transactional(readOnly = true)

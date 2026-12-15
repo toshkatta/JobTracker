@@ -7,11 +7,13 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -43,8 +45,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request
   ) {
-    List<FieldViolation> errors = ex.getBindingResult()
-        .getFieldErrors()
+    List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors();
+    // A parameter that can't be read at all wins over the rest, as it did when each was bound on its own: Spring
+    // answered the first conversion failure before validating anything
+    var conversionFailure = fieldErrors.stream()
+        .filter(error -> error.contains(TypeMismatchException.class))
+        .findFirst();
+    if (conversionFailure.isPresent()) {
+      return handleExceptionInternal(ex, conversionFailed(conversionFailure.get()), headers, status, request);
+    }
+
+    List<FieldViolation> errors = fieldErrors
         .stream()
         .map(
             error -> new FieldViolation(
@@ -156,6 +167,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static ProblemDetail unexpectedError(Exception ex) {
     log.error("Unexpected error", ex);
     return unexpectedErrorProblem();
+  }
+
+  /**
+   * A query parameter bound into a record that can't be converted (an unknown status) is answered like one bound on its
+   * own, which Spring answers itself: the parameter and the value as sent, and none of the Java types its own message
+   * names. Repeated values are joined with commas, the way a client could have sent them in one.
+   */
+  private static ProblemDetail conversionFailed(FieldError error) {
+    Object rejected = error.getRejectedValue();
+    String value = (rejected instanceof String[] values) ? String.join(",", values) : String.valueOf(rejected);
+    return reasonPhraseProblem(
+        HttpStatus.BAD_REQUEST,
+        "Failed to convert '" + error.getField() + "' with value: '" + value + "'"
+    );
   }
 
   // Titled like Spring's own problems, by the status's reason phrase

@@ -415,18 +415,21 @@
           {
             "name": "status",
             "in": "query",
-            "description": "Only return job applications with this status",
+            "description": "Only return job applications at any of these statuses. Repeat the parameter for each (`status=INTERVIEW&status=OFFER`); a comma-separated value (`status=INTERVIEW,OFFER`) works too. Left out or empty, the list isn't filtered by status.",
             "required": false,
             "schema": {
-              "type": "string",
-              "enum": [
-                "APPLIED",
-                "INTERVIEW",
-                "OFFER",
-                "ACCEPTED",
-                "REJECTED",
-                "WITHDRAWN"
-              ]
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "APPLIED",
+                  "INTERVIEW",
+                  "OFFER",
+                  "ACCEPTED",
+                  "REJECTED",
+                  "WITHDRAWN"
+                ]
+              }
             }
           },
           {
@@ -1697,7 +1700,7 @@
     },
     "responses": {
       "BadRequest": {
-        "description": "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, a malformed URL (such as a `;` or `//` in the path), an invalid id and an unknown sort field return a problem without `errors`. For an invalid id or sort field, the detail names the rejected value.",
+        "description": "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, a malformed URL (such as a `;` or `//` in the path), an invalid id, an unknown sort field and a query parameter that can't be read (such as an unknown status) return a problem without `errors`. For an invalid id, sort field or query parameter, the detail names the rejected value.",
         "content": {
           "application/problem+json": {
             "schema": {

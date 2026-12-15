@@ -132,9 +132,9 @@ public class OpenApiConfig {
           components,
           "BadRequest",
           "Invalid request. Body validation failures list each invalid field in `errors`; malformed JSON, "
-              + "a malformed URL (such as a `;` or `//` in the path), an invalid id and an unknown sort field return "
-              + "a problem without `errors`. For an invalid id or "
-              + "sort field, the detail names the rejected value.",
+              + "a malformed URL (such as a `;` or `//` in the path), an invalid id, an unknown sort field and a "
+              + "query parameter that can't be read (such as an unknown status) return a problem without `errors`. "
+              + "For an invalid id, sort field or query parameter, the detail names the rejected value.",
           HttpStatus.BAD_REQUEST,
           List.of(
               GlobalExceptionHandler.VALIDATION_FAILED_TITLE,

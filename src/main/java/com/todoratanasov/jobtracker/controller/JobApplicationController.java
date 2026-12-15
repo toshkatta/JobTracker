@@ -1,9 +1,9 @@
 package com.todoratanasov.jobtracker.controller;
 
 import com.todoratanasov.jobtracker.config.OpenApiConfig;
+import com.todoratanasov.jobtracker.model.JobApplicationFilter;
 import com.todoratanasov.jobtracker.model.JobApplicationRequest;
 import com.todoratanasov.jobtracker.model.JobApplicationResponse;
-import com.todoratanasov.jobtracker.model.JobApplicationStatus;
 import com.todoratanasov.jobtracker.security.AuthenticatedUser;
 import com.todoratanasov.jobtracker.service.JobApplicationListQuery;
 import com.todoratanasov.jobtracker.service.JobApplicationService;
@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -59,12 +58,10 @@ public class JobApplicationController {
   @GetMapping
   public PagedModel<JobApplicationResponse> list(
       @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt,
-      @Parameter(
-          description = "Only return job applications with this status"
-      ) @RequestParam(required = false) JobApplicationStatus status,
+      @ParameterObject @Valid JobApplicationFilter filter,
       @ParameterObject Pageable pageable
   ) {
-    return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), status, pageable));
+    return new PagedModel<>(service.findAll(AuthenticatedUser.id(jwt), filter, pageable));
   }
 
   @Operation(summary = "Get one of your job applications")

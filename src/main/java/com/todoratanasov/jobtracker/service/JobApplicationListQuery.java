@@ -1,15 +1,16 @@
 package com.todoratanasov.jobtracker.service;
 
+import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.ownedBy;
+import static com.todoratanasov.jobtracker.repository.JobApplicationSpecifications.statusIn;
 import static java.util.Map.entry;
 
 import com.todoratanasov.jobtracker.entity.JobApplication;
 import com.todoratanasov.jobtracker.error.InvalidSortException;
-import com.todoratanasov.jobtracker.model.JobApplicationStatus;
+import com.todoratanasov.jobtracker.model.JobApplicationFilter;
 import com.todoratanasov.jobtracker.repository.JobApplicationRepository;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,8 +18,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 /**
- * One page of a user's job applications: which fields it can be sorted by, the default order, and the tiebreaker
- * that keeps pages stable. Callers pass the client's Pageable as it arrived.
+ * One page of a user's job applications: the filters it applies, which fields it can be sorted by, the default order,
+ * and the tiebreaker that keeps pages stable. Callers pass the client's Pageable as it arrived.
  */
 @Component
 public class JobApplicationListQuery {
@@ -43,11 +44,9 @@ public class JobApplicationListQuery {
   }
 
   /** Throws InvalidSortException, before touching the database, when a sort field is not sortable. */
-  public Page<JobApplication> findAll(UUID ownerId, @Nullable JobApplicationStatus status, Pageable pageable) {
+  public Page<JobApplication> findAll(UUID ownerId, JobApplicationFilter filter, Pageable pageable) {
     Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort(pageable.getSort()));
-    return (status == null)
-        ? repository.findByOwnerId(ownerId, sorted)
-        : repository.findByOwnerIdAndStatus(ownerId, status, sorted);
+    return repository.findAll(ownedBy(ownerId).and(statusIn(filter.status())), sorted);
   }
 
   private static Sort sort(Sort requested) {
