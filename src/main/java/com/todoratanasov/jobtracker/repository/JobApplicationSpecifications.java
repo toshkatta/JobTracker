@@ -3,6 +3,7 @@ package com.todoratanasov.jobtracker.repository;
 import com.todoratanasov.jobtracker.entity.JobApplication;
 import com.todoratanasov.jobtracker.entity.StoredInstant;
 import com.todoratanasov.jobtracker.model.JobApplicationStatus;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -63,6 +64,25 @@ public final class JobApplicationSpecifications {
     return instantIn(root -> root.get("timestamps").get("updatedAt"), from, before);
   }
 
+  /**
+   * The salary within {@code [min, max]}; either end left out is open. With either set, a job application without a
+   * salary doesn't match: it hasn't promised anything in the range.
+   */
+  public static Specification<JobApplication> salaryIn(@Nullable Integer min, @Nullable Integer max) {
+    return (root, query, cb) -> {
+      Path<Integer> salary = root.get("salary");
+      List<Predicate> conditions = new ArrayList<>();
+      if (min != null) {
+        conditions.add(cb.greaterThanOrEqualTo(salary, min));
+      }
+      if (max != null) {
+        conditions.add(cb.lessThanOrEqualTo(salary, max));
+      }
+      // A comparison with a missing salary is never true in SQL, so no IS NOT NULL is needed
+      return allOf(cb, conditions);
+    };
+  }
+
   /** Half-open, so back-to-back ranges neither overlap nor leave a gap. */
   private static Specification<JobApplication> instantIn(
       Function<Root<JobApplication>, Path<Instant>> instant,
@@ -77,8 +97,13 @@ public final class JobApplicationSpecifications {
       if (before != null) {
         conditions.add(cb.lessThan(instant.apply(root), nextStoredInstant(before)));
       }
-      return conditions.isEmpty() ? null : cb.and(conditions.toArray(Predicate[]::new));
+      return allOf(cb, conditions);
     };
+  }
+
+  /** Every condition; none doesn't narrow the list. */
+  private static @Nullable Predicate allOf(CriteriaBuilder cb, List<Predicate> conditions) {
+    return conditions.isEmpty() ? null : cb.and(conditions.toArray(Predicate[]::new));
   }
 
   /**

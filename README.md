@@ -135,7 +135,7 @@ The table below is a summary. Swagger UI documents every request, response and e
 | POST | `/auth/web/refresh` | Browser refresh: no body; reads the cookie, returns a new access token and rotates the cookie (`401` clears it) |
 | POST | `/auth/web/logout` | Browser logout: no body; revokes the cookie's whole family and clears the cookie (always `204`) |
 | GET | `/users/me` | The signed-in user's id and email (`401` if the token is missing, invalid or expired, or its user no longer exists) |
-| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `page`, `size` (max 100), `sort` |
+| GET | `/job-applications` | List your job applications. Query: `status` (repeatable: any of them), `company`, `position`, `q` (company or position; each contains the text, ignoring case, max 100), `appliedOnFrom`, `appliedOnBefore`, `updatedAtFrom`, `updatedAtBefore` (instants with an offset; `from` inclusive, `before` exclusive), `salaryMin`, `salaryMax` (inclusive; no salary never matches), `page`, `size` (max 100), `sort` |
 | POST | `/job-applications` | Create a job application |
 | GET | `/job-applications/{id}` | Get one |
 | PUT | `/job-applications/{id}` | Replace one |

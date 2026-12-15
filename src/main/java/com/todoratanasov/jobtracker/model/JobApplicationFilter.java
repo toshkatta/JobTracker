@@ -2,6 +2,7 @@ package com.todoratanasov.jobtracker.model;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -46,7 +47,15 @@ public record JobApplicationFilter(
     @Parameter(
         description = "Only return job applications last updated before this instant (exclusive). " + INSTANTS,
         schema = @Schema(type = "string", format = "date-time")
-    ) @Nullable Instant updatedAtBefore
+    ) @Nullable Instant updatedAtBefore,
+    @Parameter(
+        description = "Only return job applications with a salary of at least this (inclusive). " + SALARIES,
+        schema = @Schema(type = "integer", format = "int32", minimum = "0")
+    ) @PositiveOrZero @Nullable Integer salaryMin,
+    @Parameter(
+        description = "Only return job applications with a salary of at most this (inclusive). " + SALARIES,
+        schema = @Schema(type = "integer", format = "int32", minimum = "0")
+    ) @PositiveOrZero @Nullable Integer salaryMax
 ) {
 
   /** As long as the company and position fields: longer text can't be contained in either. */
@@ -62,6 +71,10 @@ public record JobApplicationFilter(
       + "`2026-12-01T00:00:00+02:00` (send the `+` as `%2B`); a date alone, or a number, is refused. Left out, that "
       + "end of the range is open. A start after its end is a 400; equal ends are an empty range.";
 
+  private static final String SALARIES = "A whole number in decimal, 0 or more. With either end set, a job application "
+      + "without a salary never matches. Left out, that end of the range is open. `salaryMin` above `salaryMax` is a "
+      + "400; equal ends match that salary alone.";
+
   // A list, not a set: the docs would otherwise say uniqueItems, refusing the duplicates the server accepts
   public JobApplicationFilter(
       @Nullable List<JobApplicationStatus> status,
@@ -71,7 +84,9 @@ public record JobApplicationFilter(
       @Nullable Instant appliedOnFrom,
       @Nullable Instant appliedOnBefore,
       @Nullable Instant updatedAtFrom,
-      @Nullable Instant updatedAtBefore
+      @Nullable Instant updatedAtBefore,
+      @Nullable Integer salaryMin,
+      @Nullable Integer salaryMax
   ) {
     // An empty value (status=) binds as a null element, or as no list at all
     this.status = (status == null) ? List.of() : status.stream().filter(Objects::nonNull).distinct().toList();
@@ -83,13 +98,16 @@ public record JobApplicationFilter(
     this.appliedOnBefore = appliedOnBefore;
     this.updatedAtFrom = updatedAtFrom;
     this.updatedAtBefore = updatedAtBefore;
+    this.salaryMin = salaryMin;
+    this.salaryMax = salaryMax;
   }
 
   /** The ranges RangesInOrder checks, each by the parameter names a client sent. */
   List<RangesInOrder.Range<?>> ranges() {
     return List.of(
-        new RangesInOrder.Range<>("appliedOnFrom", appliedOnFrom, "appliedOnBefore", appliedOnBefore),
-        new RangesInOrder.Range<>("updatedAtFrom", updatedAtFrom, "updatedAtBefore", updatedAtBefore)
+        new RangesInOrder.Range<>("appliedOnFrom", appliedOnFrom, "after", "appliedOnBefore", appliedOnBefore),
+        new RangesInOrder.Range<>("updatedAtFrom", updatedAtFrom, "after", "updatedAtBefore", updatedAtBefore),
+        new RangesInOrder.Range<>("salaryMin", salaryMin, "greater than", "salaryMax", salaryMax)
     );
   }
 }
