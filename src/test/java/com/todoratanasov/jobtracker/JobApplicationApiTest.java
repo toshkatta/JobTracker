@@ -433,6 +433,148 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(page.content()).containsExactly(both);
   }
 
+  @Test
+  void list_filteredByAppliedOnRange_includesItsStartAndExcludesItsEnd() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    jobApplications.create(user, "October", "APPLIED", "2026-10-31T23:59:59Z");
+    JobApplicationBody atFrom = jobApplications.create(user, "Start", "APPLIED", "2026-11-01T00:00:00Z");
+    JobApplicationBody inside = jobApplications.create(user, "Middle", "APPLIED", "2026-11-15T12:00:00Z");
+    jobApplications.create(user, "AtBefore", "APPLIED", "2026-12-01T00:00:00Z");
+    jobApplications.create(otherUser, "Middle", "APPLIED", "2026-11-15T12:00:00Z");
+
+    PageBody page = listJobApplications(
+        user,
+        "appliedOnFrom",
+        "2026-11-01T00:00:00Z",
+        "appliedOnBefore",
+        "2026-12-01T00:00:00Z"
+    );
+
+    assertThat(page.content()).containsExactlyInAnyOrder(atFrom, inside);
+    assertThat(page.page().totalElements()).isEqualTo(2);
+  }
+
+  @Test
+  void list_filteredByOneEndOfTheAppliedOnRange_leavesTheOtherOpen() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody early = jobApplications.create(user, "Early", "APPLIED", "2026-11-01T00:00:00Z");
+    JobApplicationBody middle = jobApplications.create(user, "Middle", "APPLIED", "2026-11-15T12:00:00Z");
+    JobApplicationBody late = jobApplications.create(user, "Late", "APPLIED", "2026-12-01T00:00:00Z");
+
+    assertThat(listJobApplications(user, "appliedOnFrom", "2026-11-15T12:00:00Z").content())
+        .containsExactlyInAnyOrder(middle, late);
+    assertThat(listJobApplications(user, "appliedOnBefore", "2026-11-15T12:00:00Z").content())
+        .containsExactly(early);
+  }
+
+  @Test
+  void list_filteredByAppliedOnWithAnOffset_readsItAsTheSameInstant() throws Exception {
+    TestUser user = registerAndLogin();
+    jobApplications.create(user, "Early", "APPLIED", "2026-11-15T11:59:59Z");
+    JobApplicationBody atNoon = jobApplications.create(user, "Noon", "APPLIED", "2026-11-15T12:00:00Z");
+
+    assertThat(listJobApplications(user, "appliedOnFrom", "2026-11-15T14:00:00+02:00").content())
+        .containsExactly(atNoon);
+  }
+
+  @Test
+  void list_filteredByUpdatedAtRange_followsTheLastUpdate() throws Exception {
+    TestUser user = registerAndLogin();
+    TestUser otherUser = registerAndLogin();
+    JobApplicationBody edited = jobApplications.create(user, "Edited");
+    JobApplicationBody untouched = jobApplications.create(user, "Untouched");
+    jobApplications.create(otherUser, "Untouched");
+    JobApplicationBody afterEdit = readBody(
+        jobApplications.put(user, edited.id(), "Edited", "INTERVIEW", JobApplicationClient.DEFAULT_APPLIED_ON)
+            .andExpect(status().isOk()),
+        JobApplicationBody.class
+    );
+    String untouchedAt = untouched.updatedAt().toString();
+    String editedAt = afterEdit.updatedAt().toString();
+
+    assertThat(listJobApplications(user, "updatedAtFrom", editedAt).content()).containsExactly(afterEdit);
+    assertThat(listJobApplications(user, "updatedAtBefore", editedAt).content()).containsExactly(untouched);
+    assertThat(listJobApplications(user, "updatedAtFrom", untouchedAt, "updatedAtBefore", editedAt).content())
+        .containsExactly(untouched);
+  }
+
+  @Test
+  void list_filteredByAnInstantFinerThanAMicrosecond_keepsTheRangeHalfOpen() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody atNoon = jobApplications.create(user, "Noon", "APPLIED", "2026-11-15T12:00:00Z");
+
+    assertThat(listJobApplications(user, "appliedOnFrom", "2026-11-15T12:00:00.000000400Z").content()).isEmpty();
+    assertThat(listJobApplications(user, "appliedOnBefore", "2026-11-15T12:00:00.000000400Z").content())
+        .containsExactly(atNoon);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "appliedOn",
+        "updatedAt"
+      }
+  )
+  void list_filteredByAnEmptyRange_returnsNothing(String range) throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody created = jobApplications.create(user, "Acme", "APPLIED", "2026-11-15T12:00:00Z");
+    String at = range.equals("appliedOn") ? "2026-11-15T12:00:00Z" : created.updatedAt().toString();
+
+    assertThat(listJobApplications(user, range + "From", at, range + "Before", at).content()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "appliedOn",
+        "updatedAt"
+      }
+  )
+  void list_filteredByARangeEndingBeforeItStarts_returns400NamingTheRange(String range) throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, range + "From", "2026-12-01T00:00:00Z", range + "Before", "2026-11-01T00:00:00Z")
+            .andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody(
+            "Validation failed",
+            "Request validation failed",
+            List.of(new FieldErrorBody(range + "From", "must not be after " + range + "Before"))
+        )
+    );
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "appliedOnFrom, 2026-11-01",
+      "appliedOnBefore, 2026-11-01T00:00:00",
+      "updatedAtFrom, yesterday",
+      "updatedAtBefore, 2026-11-01",
+      "appliedOnFrom, 20261101",
+      "appliedOnFrom, 1764547200000",
+      "appliedOnBefore, 'Tue, 1 Dec 2026 00:00:00 GMT'"
+    }
+  )
+  void list_filteredByATimeThatIsNotAnInstantWithAnOffset_returns400NamingIt(String parameter, String value)
+      throws Exception {
+    TestUser user = registerAndLogin();
+
+    ErrorBody error = readBody(
+        listJobApplicationsWith(user, parameter, value).andExpect(status().isBadRequest()),
+        ErrorBody.class
+    );
+
+    assertThat(error).isEqualTo(
+        new ErrorBody("Bad Request", "Failed to convert '" + parameter + "' with value: '" + value + "'", null)
+    );
+  }
+
   @ParameterizedTest
   @CsvSource(
     {
