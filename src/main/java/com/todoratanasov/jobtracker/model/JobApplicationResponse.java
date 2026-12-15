@@ -39,7 +39,8 @@ public record JobApplicationResponse(
     ) Integer salary,
     @Schema(
         requiredMode = Schema.RequiredMode.REQUIRED,
-        description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). Must not be in the future.",
+        description = "When you applied, as an ISO 8601 date-time in UTC (YYYY-MM-DDTHH:mm:ssZ). "
+            + "Must not be in the future.",
         example = ApiExamples.TIMESTAMP
     ) Instant appliedOn,
     @Schema(

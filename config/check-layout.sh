@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
-# Helpers sit above the tests (CODING_STANDARDS.md, "Tests"): in a class under src/test/java, every method after the
-# first @Test or @ParameterizedTest is itself a test. Prints each method out of place as file:line: name.
-# Only methods of the top-level class count; nested classes and records are fields, and their methods are skipped.
+# The order of a class's methods, by two rules from CODING_STANDARDS.md. Prints each method out of place as
+# file:line: name. Only methods of a top-level class count; nested classes and records are fields, and their methods
+# are skipped.
+#   tests:   helpers sit above the tests ("Tests"): in a class under src/test/java, every method after the first
+#            @Test or @ParameterizedTest is itself a test.
+#   private: public methods first, private helpers at the bottom ("Class layout"): in a class under src/main/java, every
+#            method after the first private one is itself private.
 #
-# Pass a folder to scan it instead. After changing this script, run the command of CI's "Test layout examples" step:
-# it compares the output for config/test-layout-examples with expected.txt there. A new shape gets an example.
+# With no arguments, checks both. Pass a rule and a folder to check one folder by one rule. After changing this script,
+# run the command of CI's "Layout examples" step: it compares the output for each folder under config/layout-examples
+# with the expected.txt there. A new shape gets an example.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-mapfile -d '' files < <(find "${1:-src/test/java}" -name '*.java' -print0 | sort -z)
+# check RULE FOLDER: prints what is out of place, and exits 1 when anything is.
+check() {
+  local rule=$1 files
+  mapfile -d '' files < <(find "$2" -name '*.java' -print0 | sort -z)
 
-# The awk program sits in single quotes, so a quote inside it is written \047.
-status=0
-awk '
+  # The awk program sits in single quotes, so a quote inside it is written \047.
+  awk -v rule="$rule" '
   # How many times a single-character pattern occurs in s.
   function count(s, pattern) { return gsub(pattern, "", s) }
 
   FNR == 1 { depth = 0; annotation_parens = 0; in_initializer = 0; in_comment = 0; in_text_block = 0 }
-  FNR == 1 { seen_test = 0; pending_test = 0 }
+  FNR == 1 { seen = 0; pending_test = 0 }
 
   {
     line = $0
@@ -51,7 +58,7 @@ awk '
     depth += count(line, "[{]") - count(line, "[}]")
 
     # A second top-level class in the file starts its own order.
-    if (start_depth > 0 && depth == 0) seen_test = 0
+    if (start_depth > 0 && depth == 0) seen = 0
 
     # The rest of an annotation wrapped over several lines, up to its closing parenthesis.
     if (annotation_parens > 0) {
@@ -98,15 +105,34 @@ awk '
     match(declaration, /[A-Za-z0-9_$]+[ \t]*\(/)
     name = substr(declaration, RSTART, RLENGTH)
     sub(/[ \t]*\($/, "", name)
-    if (pending_test) seen_test = 1
-    else if (seen_test) { printf "%s:%d: %s\n", FILENAME, FNR, name; found = 1 }
+    # A constructor has no return type before its name. It sits above the methods (Checkstyle checks that), so a
+    # private one, as in a class of static methods, opens no section.
+    constructor = (declaration ~ /^[ \t]*((public|protected|private)[ \t]+)?[A-Za-z0-9_$]+[ \t]*\(/)
+    if (rule == "private" && constructor) { pending_test = 0; next }
+    # A method opens the section of the rule (the tests, the private helpers) or, once it is open, belongs to it.
+    in_section = (rule == "tests") ? pending_test : (declaration ~ /(^|[ \t])private[ \t]/)
+    if (in_section) seen = 1
+    else if (seen) { printf "%s:%d: %s\n", FILENAME, FNR, name; found = 1 }
     pending_test = 0
   }
 
   END { exit found }
-' "${files[@]}" || status=$?
+' "${files[@]}"
+}
 
-if ((status == 1)); then
-  echo "Move each method above the first test: helpers sit above the tests (CODING_STANDARDS.md, \"Tests\")." >&2
+if (($# > 0)); then
+  check "$@"
+  exit
 fi
+
+status=0
+check tests src/test/java || {
+  status=$?
+  echo "Move each method above the first test: helpers sit above the tests (CODING_STANDARDS.md, \"Tests\")." >&2
+}
+check private src/main/java || {
+  status=$?
+  echo "Move each method above the first private one: private helpers sit at the bottom (CODING_STANDARDS.md," \
+    "\"Class layout\")." >&2
+}
 exit "$status"

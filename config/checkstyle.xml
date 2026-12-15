@@ -28,10 +28,12 @@
   </module>
 
   <module name="NewlineAtEndOfFile"/>
-  <!-- The formatter wraps Java at 120 columns; nothing wraps the comments in properties files, so this checks them. -->
+  <!-- The formatter wraps Java code at 120 columns, but not its comments or string literals, and nothing wraps the
+       comments in properties files, so this checks them all. -->
   <module name="LineLength">
-    <property name="fileExtensions" value="properties"/>
+    <property name="fileExtensions" value="java, properties"/>
     <property name="max" value="120"/>
+    <property name="ignorePattern" value="^(package|import) "/>
   </module>
   <module name="FileTabCharacter"/>
 

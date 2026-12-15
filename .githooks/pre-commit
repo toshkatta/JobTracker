@@ -11,8 +11,8 @@ if [[ -n "$changed_migrations" ]]; then
   exit 1
 fi
 
-# Helpers sit above the tests (CODING_STANDARDS.md): checked here so a review can skip it.
-config/check-test-layout.sh
+# Helpers above the tests, private methods at the bottom (CODING_STANDARDS.md): checked here so a review can skip it.
+config/check-layout.sh
 
 # Formatting (Spotless) and structure (Checkstyle).
 if ! ./mvnw -q --no-transfer-progress spotless:check checkstyle:check; then

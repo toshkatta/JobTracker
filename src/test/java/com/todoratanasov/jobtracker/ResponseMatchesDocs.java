@@ -8,7 +8,9 @@ import com.networknt.schema.Error;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -22,12 +24,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Fails any API test whose response differs from what GET /docs says the endpoint returns: an undocumented status, a
  * body the schema rejects, or a field the schema doesn't list. Clients generate their types from /docs, so this keeps
- * them true to what the server sends.
+ * them true to what the server sends. A request the server accepted is checked too: a query parameter the docs refuse
+ * is one a client validating against them would never send, though it works.
  */
 final class ResponseMatchesDocs implements ResultMatcher {
 
@@ -67,12 +71,13 @@ final class ResponseMatchesDocs implements ResultMatcher {
     // Paths outside the docs (the docs themselves, Swagger UI, actuator) have nothing to check against
     Optional<JsonNode> operation = findOperation(request.getRequestURI(), request.getMethod());
     if (operation.isPresent()) {
-      check(
-          request.getMethod() + " " + request.getRequestURI(),
-          operation.get(),
-          result.getResponse().getStatus(),
-          result.getResponse().getContentAsString()
-      );
+      String call = request.getMethod() + " " + request.getRequestURI();
+      int status = result.getResponse().getStatus();
+      check(call, operation.get(), status, result.getResponse().getContentAsString());
+      // A refused request proves nothing about the docs: the test may have sent a mistake on purpose
+      if (status >= 200 && status < 300) {
+        checkAcceptedQuery(call, operation.get(), request);
+      }
     }
   }
 
@@ -103,6 +108,55 @@ final class ResponseMatchesDocs implements ResultMatcher {
         .extracting(Error::toString)
         .as("%s %d body %s against its documented schema", call, status, body)
         .isEmpty();
+  }
+
+  private void checkAcceptedQuery(String call, JsonNode operation, MockHttpServletRequest request) throws Exception {
+    List<JsonNode> parameters = operation.path("parameters")
+        .valueStream()
+        .filter(parameter -> parameter.path("in").asString().equals("query"))
+        .toList();
+    for (JsonNode parameter : parameters) {
+      String name = parameter.path("name").asString();
+      // An empty value is no value: every filter is documented to treat `status=` as left out
+      List<String> values = Arrays.stream(Optional.ofNullable(request.getParameterValues(name)).orElse(new String[0]))
+          .filter(value -> !value.isEmpty())
+          .toList();
+      if (values.isEmpty()) {
+        assertThat(parameter.path("required").asBoolean())
+            .as("%s was accepted without %s, which its docs require", call, name)
+            .isFalse();
+        continue;
+      }
+      JsonNode schema = parameter.path("schema");
+      assertThat(schemas.getSchema(withComponents(schema)).validate(queryValue(schema, values)))
+          .extracting(Error::toString)
+          .as("%s was accepted with %s=%s, which its documented schema refuses", call, name, values)
+          .isEmpty();
+    }
+  }
+
+  /**
+   * The query values as Spring reads them: an array from repeated values, or from one value split at its commas; any
+   * other parameter from its first value. A number or boolean the text doesn't spell stays a string the schema refuses.
+   */
+  private JsonNode queryValue(JsonNode schema, List<String> values) {
+    if (!schema.path("type").asString().equals("array")) {
+      return scalar(schema, values.getFirst());
+    }
+    List<String> items = (values.size() == 1) ? List.of(values.getFirst().split(",")) : values;
+    ArrayNode array = jsonMapper.createArrayNode();
+    items.stream().filter(item -> !item.isEmpty()).forEach(item -> array.add(scalar(schema.path("items"), item)));
+    return array;
+  }
+
+  private JsonNode scalar(JsonNode schema, String text) {
+    Object value = switch (schema.path("type").asString()) {
+      case "integer" -> text.matches("-?\\d+") ? Long.valueOf(text) : text;
+      case "number" -> text.matches("-?\\d+(\\.\\d+)?") ? Double.valueOf(text) : text;
+      case "boolean" -> text.equals("true") || text.equals("false") ? Boolean.valueOf(text) : text;
+      default -> text;
+    };
+    return jsonMapper.valueToTree(value);
   }
 
   private Optional<JsonNode> findOperation(String path, String method) throws Exception {
