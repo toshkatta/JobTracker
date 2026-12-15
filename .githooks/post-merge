@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# After main is pulled, rebuilds and restarts the API container if it is running (README, "Option 1"), so a developer
+# After main is pulled, rebuilds and restarts the API container if it is running (README, "Development"), so a developer
 # working on a client always has the merged version. Enable once per clone: git config core.hooksPath .githooks
 # A merge that changes nothing in the image (tickets, specs, docs: see .dockerignore) builds from cache and leaves the
 # container as it is. The exit status is always 0: a post-merge hook can't undo the pull.
