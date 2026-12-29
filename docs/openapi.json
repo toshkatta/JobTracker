@@ -1252,12 +1252,18 @@
             "format": "date-time",
             "description": "When the job application was last replaced (UTC), set by the server. It moves on every replace, even one that changes nothing. Changes to its notes don't count.",
             "example": "2026-01-01T12:00:00Z"
+          },
+          "hasImportantNote": {
+            "type": "boolean",
+            "description": "Whether at least one of the job application's notes is flagged important, set by the server; false when it has no notes. The list's filter of the same name means the same. Changes to its notes can change this without moving updatedAt.",
+            "example": true
           }
         },
         "required": [
           "appliedOn",
           "company",
           "createdAt",
+          "hasImportantNote",
           "id",
           "position",
           "salary",

@@ -53,7 +53,14 @@ public record JobApplicationResponse(
         description = "When the job application was last replaced (UTC), set by the server. It moves on every replace, "
             + "even one that changes nothing. Changes to its notes don't count.",
         example = ApiExamples.TIMESTAMP
-    ) Instant updatedAt
+    ) Instant updatedAt,
+    @Schema(
+        requiredMode = Schema.RequiredMode.REQUIRED,
+        description = "Whether at least one of the job application's notes is flagged important, set by the server; "
+            + "false when it has no notes. The list's filter of the same name means the same. Changes to its notes "
+            + "can change this without moving updatedAt.",
+        example = "true"
+    ) boolean hasImportantNote
 ) {
   public static JobApplicationResponse from(JobApplication entity) {
     return new JobApplicationResponse(
@@ -64,7 +71,8 @@ public record JobApplicationResponse(
         entity.getSalary(),
         entity.getAppliedOn(),
         entity.getCreatedAt(),
-        entity.getUpdatedAt()
+        entity.getUpdatedAt(),
+        entity.hasImportantNote()
     );
   }
 }

@@ -62,18 +62,31 @@ public class NotesApiTest extends AbstractIntegrationTest {
     assertThat(listNotes(user, billa.id())).containsExactly(created);
   }
 
+  // Comparing the whole body also shows that updatedAt never moves
   @Test
-  void addingEditingAndDeletingNotes_leavesTheJobApplicationsUpdatedAtUnchanged() throws Exception {
+  void addingEditingAndDeletingNotes_changesOnlyTheJobApplicationsHasImportantNote() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody penny = jobApplications.create(user, "Penny");
 
     NoteBody note = createNote(user, penny.id(), "Test note content", false);
+    assertThat(jobApplications.fetch(user, penny.id())).isEqualTo(penny.withHasImportantNote(false));
+
     editNote(user, penny.id(), note.id(), """
         {"content": "Edited note content", "important": true}""").andExpect(status().isOk());
-    mockMvc.perform(delete(NOTE_URL, penny.id(), note.id()).header(HttpHeaders.AUTHORIZATION, user.authorization()))
-        .andExpect(status().isNoContent());
+    assertThat(jobApplications.fetch(user, penny.id())).isEqualTo(penny.withHasImportantNote(true));
 
-    assertThat(jobApplications.fetch(user, penny.id()).updatedAt()).isEqualTo(penny.updatedAt());
+    editNote(user, penny.id(), note.id(), """
+        {"content": "Edited note content", "important": false}""").andExpect(status().isOk());
+    assertThat(jobApplications.fetch(user, penny.id())).isEqualTo(penny.withHasImportantNote(false));
+
+    NoteBody importantNote = createNote(user, penny.id(), "Test important note", true);
+    assertThat(jobApplications.fetch(user, penny.id())).isEqualTo(penny.withHasImportantNote(true));
+
+    mockMvc.perform(
+        delete(NOTE_URL, penny.id(), importantNote.id()).header(HttpHeaders.AUTHORIZATION, user.authorization())
+    )
+        .andExpect(status().isNoContent());
+    assertThat(jobApplications.fetch(user, penny.id())).isEqualTo(penny.withHasImportantNote(false));
   }
 
   @Test
