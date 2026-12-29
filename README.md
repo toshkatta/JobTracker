@@ -10,7 +10,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 
 - **Authentication**: registration and login with Argon2id-hashed passwords, short-lived JWT access tokens and rotating refresh tokens with theft detection (see [Design decisions](#design-decisions))
 - **Job applications**: full CRUD with filtering (status, company and position text, applied-on and last-updated ranges, salary range, important notes), sorting and pagination
-- **Notes**: notes attached to each job application, with an "important" flag
+- **Notes**: notes attached to each job application, with an "important" flag; the job application list shows which have an important note
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
 - **Validation and errors**: Bean Validation, and every error (including 401) as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response
 - **API documentation**: OpenAPI 3 with an interactive Swagger UI, generated from the code and checked against every response the integration tests receive

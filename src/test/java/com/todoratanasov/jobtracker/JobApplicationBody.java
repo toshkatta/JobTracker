@@ -12,7 +12,12 @@ public record JobApplicationBody(
     Integer salary,
     String appliedOn,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    boolean hasImportantNote
 ) {
 
+  /** This job application as the API returns it once its notes give it this value; nothing else changes. */
+  JobApplicationBody withHasImportantNote(boolean value) {
+    return new JobApplicationBody(id, company, position, status, salary, appliedOn, createdAt, updatedAt, value);
+  }
 }

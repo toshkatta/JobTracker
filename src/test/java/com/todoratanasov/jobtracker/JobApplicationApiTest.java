@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.todoratanasov.jobtracker.controller.ApiPaths;
+import jakarta.persistence.EntityManagerFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -17,11 +18,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -33,12 +37,18 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   private static final String JOB_APPLICATION_URL = JOB_APPLICATIONS_URL + "/{id}";
   private static final UUID MISSING_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
 
+  private final EntityManagerFactory entityManagerFactory;
   private JobApplicationClient jobApplications;
 
   record PageBody(List<JobApplicationBody> content, PageInfo page) {
   }
 
   record PageInfo(int size, int number, long totalElements, int totalPages) {
+  }
+
+  @Autowired
+  JobApplicationApiTest(EntityManagerFactory entityManagerFactory) {
+    this.entityManagerFactory = entityManagerFactory;
   }
 
   @BeforeEach
@@ -79,6 +89,19 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
 
   private PageBody listJobApplications(TestUser user, String... namesAndValues) throws Exception {
     return readBody(listJobApplicationsWith(user, namesAndValues).andExpect(status().isOk()), PageBody.class);
+  }
+
+  /** How many database queries listing a full page of this size takes. */
+  private long queriesToList(TestUser user, int size) throws Exception {
+    Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    statistics.setStatisticsEnabled(true);
+    try {
+      statistics.clear();
+      assertThat(listJobApplications(user, "size", String.valueOf(size)).content()).hasSize(size);
+      return statistics.getPrepareStatementCount();
+    } finally {
+      statistics.setStatisticsEnabled(false);
+    }
   }
 
   private JobApplicationBody createWithCompanyAndPosition(TestUser user, String company, String position)
@@ -155,7 +178,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
         JobApplicationBody.class
     );
     createNote(user, created.id(), "Follow up", important);
-    return created;
+    return created.withHasImportantNote(important);
   }
 
   private static String[] append(String[] namesAndValues, String... more) {
@@ -195,7 +218,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             5000,
             "2026-11-20T09:30:00Z",
             created.createdAt(),
-            created.updatedAt()
+            created.updatedAt(),
+            false
         )
     );
 
@@ -220,7 +244,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
         .isEqualTo(
             new JobApplicationBody(
                 created.id(), "Acme", "Dev", status, 5000, "2026-11-02T09:30:00Z", created.createdAt(),
-                created.updatedAt()
+                created.updatedAt(), false
             )
         );
   }
@@ -764,7 +788,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     createNote(otherUser, othersFlagged.id(), "Call back", true);
     jobApplications.create(otherUser, "NoNotes");
 
-    assertThat(listJobApplications(user, "hasImportantNote", "true").content()).containsExactly(flagged);
+    assertThat(listJobApplications(user, "hasImportantNote", "true").content())
+        .containsExactly(flagged.withHasImportantNote(true));
     assertThat(listJobApplications(user, "hasImportantNote", "false").content())
         .containsExactlyInAnyOrder(unflagged, noNotes);
   }
@@ -784,8 +809,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     PageBody first = listJobApplications(user, "hasImportantNote", "true", "size", "1");
     PageBody second = listJobApplications(user, "hasImportantNote", "true", "size", "1", "page", "1");
 
-    assertThat(first.content()).containsExactly(newer);
-    assertThat(second.content()).containsExactly(older);
+    assertThat(first.content()).containsExactly(newer.withHasImportantNote(true));
+    assertThat(second.content()).containsExactly(older.withHasImportantNote(true));
     assertThat(first.page()).isEqualTo(new PageInfo(1, 0, 2, 2));
   }
 
@@ -804,6 +829,48 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void hasImportantNote_isTrueWithAtLeastOneImportantNote_inTheListAndById() throws Exception {
+    TestUser user = registerAndLogin();
+    JobApplicationBody noNotes = jobApplications.create(user, "NoNotes");
+    JobApplicationBody unflagged = jobApplications.create(user, "Unflagged");
+    JobApplicationBody flagged = jobApplications.create(user, "Flagged");
+    JobApplicationBody flaggedTwice = jobApplications.create(user, "FlaggedTwice");
+    createNote(user, unflagged.id(), "Call back", false);
+    createNote(user, flagged.id(), "Call back", false);
+    createNote(user, flagged.id(), "Call back", true);
+    createNote(user, flaggedTwice.id(), "Call back", true);
+    createNote(user, flaggedTwice.id(), "Call back", true);
+    List<JobApplicationBody> expected = List.of(
+        flaggedTwice.withHasImportantNote(true),
+        flagged.withHasImportantNote(true),
+        unflagged.withHasImportantNote(false),
+        noNotes.withHasImportantNote(false)
+    );
+
+    assertThat(listJobApplications(user, "").content()).containsExactlyElementsOf(expected);
+    for (JobApplicationBody jobApplication : expected) {
+      assertThat(jobApplications.fetch(user, jobApplication.id())).isEqualTo(jobApplication);
+    }
+  }
+
+  // The number of queries is what a client feels as a slow page, and no response shows it, so Hibernate counts them.
+  @Test
+  void list_takesTheSameNumberOfQueriesWhateverThePagesSize() throws Exception {
+    TestUser user = registerAndLogin();
+    for (int i = 0; i < 6; i++) {
+      JobApplicationBody created = jobApplications.create(user, "Acme" + i);
+      createNote(user, created.id(), "Call back", i % 2 == 0);
+    }
+
+    // Both pages are full with more after them, so both also run the count query
+    long queriesForOne = queriesToList(user, 1);
+    long queriesForFive = queriesToList(user, 5);
+
+    assertThat(queriesForOne).isPositive();
+    assertThat(queriesForFive).isEqualTo(queriesForOne);
+  }
+
+  @Test
   void list_withAnEmptyHasImportantNote_isNotFiltered() throws Exception {
     TestUser user = registerAndLogin();
     JobApplicationBody flagged = jobApplications.create(user, "Flagged");
@@ -811,7 +878,7 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     createNote(user, flagged.id(), "Call back", true);
 
     assertThat(listJobApplications(user, "hasImportantNote", "").content())
-        .containsExactlyInAnyOrder(flagged, noNotes);
+        .containsExactlyInAnyOrder(flagged.withHasImportantNote(true), noNotes);
   }
 
   @ParameterizedTest
@@ -902,7 +969,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
                 5000,
                 "2026-11-02T09:30:00Z",
                 original.createdAt(),
-                updated.updatedAt()
+                updated.updatedAt(),
+                false
             )
         );
   }
@@ -1086,7 +1154,8 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
             5000,
             "2026-10-28T14:00:00Z",
             original.createdAt(),
-            updated.updatedAt()
+            updated.updatedAt(),
+            false
         )
     );
   }
@@ -1141,6 +1210,40 @@ public class JobApplicationApiTest extends AbstractIntegrationTest {
     assertThat(created.updatedAt()).isAfterOrEqualTo(beforeCreate);
     assertThat(replaced.createdAt()).isEqualTo(created.createdAt());
     assertThat(replaced.updatedAt()).isAfterOrEqualTo(created.updatedAt());
+  }
+
+  @Test
+  void createAndReplace_ignoreHasImportantNoteInTheBody_andReplaceKeepsWhatTheNotesGiveIt() throws Exception {
+    TestUser user = registerAndLogin();
+    String forgedJobApplication = """
+        {"company":"Acme","position":"Dev","status":"APPLIED","appliedOn":"2026-11-02T09:30:00Z",
+        "hasImportantNote":%b}""";
+
+    var created = readBody(
+        mockMvc.perform(
+            post(JOB_APPLICATIONS_URL)
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(forgedJobApplication.formatted(true))
+        )
+            .andExpect(status().isCreated()),
+        JobApplicationBody.class
+    );
+    createNote(user, created.id(), "Call back", true);
+    var replaced = readBody(
+        mockMvc.perform(
+            put(JOB_APPLICATION_URL, created.id())
+                .header(HttpHeaders.AUTHORIZATION, user.authorization())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(forgedJobApplication.formatted(false))
+        )
+            .andExpect(status().isOk()),
+        JobApplicationBody.class
+    );
+
+    assertThat(created.hasImportantNote()).isFalse();
+    assertThat(replaced.hasImportantNote()).isTrue();
+    assertThat(jobApplications.fetch(user, created.id())).isEqualTo(replaced);
   }
 
   @Test
