@@ -4,7 +4,9 @@
 
 ![Swagger UI](docs/swagger-ui.png)
 
-A REST API for tracking job applications: companies, positions, statuses, salaries and interview notes. Each user only ever sees their own data. Built with Java and Spring Boot as a backend portfolio project.
+A REST API for tracking job applications: companies, positions, statuses, salaries and interview notes. Each user only ever sees their own data. [JobTracker UI](https://github.com/toshkatta/JobTracker-UI) is a web client built on it.
+
+I built this project to learn AI-first development, using [Matt Pocock's skills](https://github.com/mattpocock/skills), to get better at full-stack web development, and to get familiar with Java and Spring Boot. The specs and tickets behind each feature are in [`.scratch/`](.scratch/).
 
 ## Features
 
@@ -12,6 +14,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 - **Job applications**: full CRUD with filtering (status, company and position text, applied-on and last-updated ranges, salary range, important notes), sorting and pagination
 - **Notes**: notes attached to each job application, with an "important" flag; the job application list shows which have an important note
 - **Ownership**: every query is scoped to the logged-in user; another user's data looks like it doesn't exist
+- **Rate limiting**: login and registration are limited per client address
 - **Validation and errors**: Bean Validation, and every error (including 401) as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response
 - **API documentation**: OpenAPI 3 with an interactive Swagger UI, generated from the code and checked against every response the integration tests receive
 - **Database migrations** with Flyway, UUIDv7 primary keys
@@ -26,6 +29,7 @@ A REST API for tracking job applications: companies, positions, statuses, salari
 | Framework | Spring Boot 4.2 (Web MVC, Data JPA, Validation, Security) |
 | Database | PostgreSQL 18, Hibernate, Flyway |
 | Auth | Spring Security OAuth2 resource server (JWT, HS256) |
+| Rate limiting | Bucket4j, Caffeine |
 | API docs | springdoc-openapi (OpenAPI 3, Swagger UI) |
 | Tests | JUnit 6, Mockito, AssertJ, MockMvc, Testcontainers, JaCoCo, json-schema-validator |
 | Build | Maven (wrapper included) |
@@ -74,6 +78,8 @@ Once it's running, interactive API documentation is at http://localhost:8081/swa
 
 ### Try it
 
+Prerequisites: `curl`, and `jq` to read the access token from the login response.
+
 ```bash
 # register and log in
 curl -X POST http://localhost:8081/api/auth/register \
@@ -84,12 +90,16 @@ TOKEN=$(curl -s -X POST http://localhost:8081/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"me@example.com","password":"a-long-password"}' | jq -r .accessToken)
 
-# create and list job applications
+# create a job application
 curl -X POST http://localhost:8081/api/job-applications \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","salary":5000,"appliedOn":"2026-12-02T09:30:00Z"}'
 
-curl "http://localhost:8081/api/job-applications?status=INTERVIEW&status=OFFER&q=bank&appliedOnFrom=2026-01-01T00:00:00Z&salaryMin=4000&hasImportantNote=true&sort=salary,desc&size=10" \
+# list them all, then filter and sort
+curl http://localhost:8081/api/job-applications \
+  -H "Authorization: Bearer $TOKEN"
+
+curl "http://localhost:8081/api/job-applications?status=APPLIED&status=INTERVIEW&q=acme&salaryMin=4000&sort=salary,desc&size=10" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -100,7 +110,7 @@ curl "http://localhost:8081/api/job-applications?status=INTERVIEW&status=OFFER&q
 ```bash
 ./mvnw test                         # the tests
 ./mvnw test -Dtest=UserApiTest      # one test class
-./mvnw verify                       # everything CI runs: tests, code-style checks, coverage report
+./mvnw verify                       # the main CI build: tests, code-style checks, coverage report
 ```
 
 Docker must be running: the integration tests start a throwaway PostgreSQL container and never touch your development database. `verify` writes a coverage report to `target/site/jacoco/index.html`. Locally it formats the code first instead of failing on formatting; CI (where `CI` is set) fails instead. To check or fix formatting on its own: `./mvnw spotless:check` and `./mvnw spotless:apply`.
@@ -113,12 +123,12 @@ To reuse the test database container between runs (about 10 seconds faster per r
 
 Two hooks in `.githooks/`; enable them once per clone with `git config core.hooksPath .githooks`.
 
-- `pre-commit` runs both style checks (no tests) before every commit.
+- `pre-commit` runs the code-style and class-layout checks (no tests) before every commit, and refuses a commit that changes, renames or deletes an existing Flyway migration: add a new one instead.
 - `post-merge` rebuilds and restarts a running API container after `main` is pulled, so it always serves the merged version. The old container keeps serving while the image builds, and a merge that changes only tickets, specs or docs leaves it running as it is.
 
 ### Running a client's end-to-end tests
 
-A test suite registers and logs in many times from `localhost`, so the default rate limits (10 registrations an hour, 10 logins a minute) soon answer `429`: a few runs within an hour use up the registrations, and two runs in quick succession the logins. On your own machine, raise them by uncommenting `LOGIN_RATE_LIMIT` and `REGISTER_RATE_LIMIT` in your `.env` (copy them from `.env.example` if your `.env` predates them), then restart the API. This works with either way of running it. Keep them commented out anywhere but your own machine.
+A test suite registers and logs in many times from `localhost`, so the default rate limits (10 registrations an hour, 10 logins a minute) soon answer `429`: a few runs within an hour use up the registrations, and two runs in quick succession the logins. On your own machine, raise them by uncommenting `LOGIN_RATE_LIMIT` and `REGISTER_RATE_LIMIT` in your `.env` (copy them from `.env.example` if your `.env` predates them), then apply them: in Docker, run `docker compose --profile app up -d` again (`docker compose restart` doesn't reread `.env`); from source, stop the API and start it again. Keep them commented out anywhere but your own machine.
 
 ## API overview
 
@@ -174,14 +184,16 @@ src/main/java/com/todoratanasov/jobtracker
 ├── entity        JPA entities
 ├── model         request/response DTOs (annotated for the API docs)
 ├── error         exceptions and the global exception handler
-└── security      the authenticated user, and the 401 for a rejected access token
+└── security      the authenticated user, password encoding, rate limiting, and the 401 for a rejected access token
 src/main/resources/db/migration    Flyway migrations
 src/test                           unit and integration tests
 config/                            shared code-style configuration (formatter, Checkstyle)
+.githooks/                         pre-commit and post-merge hooks (see Development)
 .github/                           CI workflow and Dependabot configuration
 Dockerfile                         multi-stage build of the API image
 docker-compose.yaml                PostgreSQL, and the API under the "app" profile
 .scratch/                          feature specs and tickets, one folder per feature
+CODING_STANDARDS.md                the rules a review checks a change against
 GLOSSARY.md                        the domain's terms, used in code, docs and tickets
 docs/openapi.json                  the committed API document; a test fails when it drifts
 docs/adr/                          architecture decision records: why the hard-to-reverse choices were made
